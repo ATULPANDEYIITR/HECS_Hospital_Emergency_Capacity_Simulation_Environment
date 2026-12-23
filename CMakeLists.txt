@@ -8,7 +8,7 @@ project(HECS_Hospital_Emergency_Capacity_Simulation_Environment
 
 option(HECS_BUILD_TESTS "Build the HECS test suite" ON)
 
-add_library(hecs_simulator src/simulator.cpp)
+add_library(hecs_simulator src/simulator.cpp src/monte_carlo.cpp)
 target_include_directories(hecs_simulator PUBLIC include)
 target_compile_features(hecs_simulator PUBLIC cxx_std_17)
 
@@ -57,6 +57,11 @@ if(HECS_BUILD_TESTS)
         --arrival-profile hourly
     )
     set_tests_properties(hecs_cli_rejects_invalid_arrival_profile PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME hecs_cli_monte_carlo COMMAND hecs_sim
+        --hours 2 --arrival-rate 4 --replications 4 --seed 42
+    )
+    add_test(NAME hecs_cli_rejects_zero_replications COMMAND hecs_sim --replications 0)
+    set_tests_properties(hecs_cli_rejects_zero_replications PROPERTIES WILL_FAIL TRUE)
 endif()
 
 install(TARGETS hecs_sim RUNTIME DESTINATION bin)

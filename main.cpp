@@ -79,8 +79,9 @@ void print_help(std::ostream& output) {
            << "  --urgent-admission-probability N    Urgent admission probability (0-1; default 0.35)\n"
            << "  --standard-admission-probability N  Standard admission probability (0-1; default 0.10)\n"
            << "  Acuity shares must sum to 1.0.\n"
-           << "  --seed N            Reproducible random seed (default 42)\n"
-           << "  --csv PATH          Write the simulation time series to PATH\n"
+           << "  --seed N            First reproducible random seed (default 42)\n"
+           << "  --replications N    Independent runs (1-1000; default 1; use 2+ for Monte Carlo)\n"
+           << "  --csv PATH          Write one run's time series to PATH\n"
            << "  --help              Show this help text\n\n"
            << "The model is for operational planning and education, not clinical decisions.\n";
 }
@@ -88,6 +89,7 @@ void print_help(std::ostream& output) {
 struct CommandLineOptions {
     hecs::SimulationConfig config;
     std::string csv_path;
+    int replications{1};
 };
 
 CommandLineOptions parse_arguments(int argc, char* argv[]) {
@@ -138,6 +140,8 @@ CommandLineOptions parse_arguments(int argc, char* argv[]) {
             options.config.standard_admission_probability = parse_number(value, option);
         } else if (option == "--seed") {
             options.config.seed = parse_seed(value);
+        } else if (option == "--replications") {
+            options.replications = parse_integer(value, option);
         } else if (option == "--csv") {
             options.csv_path = value;
             if (options.csv_path.empty()) {
@@ -146,6 +150,9 @@ CommandLineOptions parse_arguments(int argc, char* argv[]) {
         } else {
             throw std::invalid_argument("Unknown option: " + option + ". Use --help for usage.");
         }
+    }
+    if (options.replications < 1 || options.replications > 1000) {
+        throw std::invalid_argument("--replications must be between 1 and 1000.");
     }
     hecs::validate_config(options.config);
     return options;
@@ -169,40 +176,79 @@ void write_csv(const std::string& path, const hecs::SimulationResult& result) {
     }
 }
 
-void print_summary(const hecs::SimulationConfig& config, const hecs::SimulationSummary& summary) {
+void print_scenario(const hecs::SimulationConfig& config) {
     std::cout << std::fixed << std::setprecision(1)
-              << "HECS simulation completed\n"
-              << "-------------------------\n"
-              << "Horizon:                 " << config.horizon_hours << " hours\n"
-              << "Average arrival rate:   " << config.arrivals_per_hour << " patients/hour\n"
-              << "Arrival profile:        " << arrival_profile_name(config.arrival_profile) << "\n"
-              << "ED bays / nurses / MDs:  " << config.ed_bays << " / " << config.nurses
+              << "Horizon:                  " << config.horizon_hours << " hours\n"
+              << "Average arrival rate:    " << config.arrivals_per_hour << " patients/hour\n"
+              << "Arrival profile:         " << arrival_profile_name(config.arrival_profile) << "\n"
+              << "ED bays / nurses / MDs:   " << config.ed_bays << " / " << config.nurses
               << " / " << config.physicians << "\n"
-              << "Inpatient beds:          " << config.inpatient_beds << "\n"
-              << "Acuity shares (C/U/S):   " << config.critical_probability * 100.0 << "% / "
+              << "Inpatient beds:           " << config.inpatient_beds << "\n"
+              << "Acuity shares (C/U/S):    " << config.critical_probability * 100.0 << "% / "
               << config.urgent_probability * 100.0 << "% / "
               << config.standard_probability * 100.0 << "%\n"
               << "Admission probabilities: " << config.critical_admission_probability * 100.0 << "% / "
               << config.urgent_admission_probability * 100.0 << "% / "
-              << config.standard_admission_probability * 100.0 << "%\n"
-              << "Random seed:             " << config.seed << "\n"
-              << "Total arrivals:          " << summary.total_arrivals << "\n"
-              << "Completed ED encounters:" << ' ' << summary.completed_ed_encounters << "\n"
-              << "ED discharges:           " << summary.discharges << "\n"
-              << "Inpatient discharges:     " << summary.inpatient_discharges << "\n"
-              << "Admission requests:      " << summary.admission_requests << "\n"
-              << "Ward admissions:         " << summary.ward_admissions << "\n"
-              << "Waiting at horizon:      " << summary.current_waiting << "\n"
-              << "In treatment at horizon: " << summary.current_in_treatment << "\n"
-              << "Boarding at horizon:     " << summary.current_boarding << "\n"
-              << "Inpatients at horizon:   " << summary.current_inpatient << "\n"
-              << "Average wait:            " << summary.average_wait_minutes << " minutes\n"
-              << "95th percentile wait:    " << summary.p95_wait_minutes << " minutes\n"
-              << "Peak ED occupancy:       " << summary.peak_ed_occupancy << '/' << config.ed_bays << "\n"
-              << "ED bay utilisation:      " << summary.ed_bay_utilization_pct << "%\n"
-              << "Nurse utilisation:       " << summary.nurse_utilization_pct << "%\n"
-              << "Physician utilisation:   " << summary.physician_utilization_pct << "%\n"
-              << "Ward bed utilisation:    " << summary.inpatient_bed_utilization_pct << "%\n";
+              << config.standard_admission_probability * 100.0 << "%\n";
+}
+
+void print_summary(const hecs::SimulationConfig& config, const hecs::SimulationSummary& summary) {
+    std::cout << std::fixed << std::setprecision(1)
+              << "HECS simulation completed\n"
+              << "-------------------------\n";
+    print_scenario(config);
+    std::cout << "Random seed:              " << config.seed << "\n"
+              << "Total arrivals:           " << summary.total_arrivals << "\n"
+              << "Completed ED encounters:  " << summary.completed_ed_encounters << "\n"
+              << "ED discharges:            " << summary.discharges << "\n"
+              << "Inpatient discharges:      " << summary.inpatient_discharges << "\n"
+              << "Admission requests:       " << summary.admission_requests << "\n"
+              << "Ward admissions:          " << summary.ward_admissions << "\n"
+              << "Waiting at horizon:       " << summary.current_waiting << "\n"
+              << "In treatment at horizon:  " << summary.current_in_treatment << "\n"
+              << "Boarding at horizon:      " << summary.current_boarding << "\n"
+              << "Inpatients at horizon:    " << summary.current_inpatient << "\n"
+              << "Average wait:             " << summary.average_wait_minutes << " minutes\n"
+              << "95th percentile wait:     " << summary.p95_wait_minutes << " minutes\n"
+              << "Peak ED occupancy:        " << summary.peak_ed_occupancy << '/' << config.ed_bays << "\n"
+              << "ED bay utilisation:       " << summary.ed_bay_utilization_pct << "%\n"
+              << "Nurse utilisation:        " << summary.nurse_utilization_pct << "%\n"
+              << "Physician utilisation:    " << summary.physician_utilization_pct << "%\n"
+              << "Ward bed utilisation:     " << summary.inpatient_bed_utilization_pct << "%\n";
+}
+
+void print_estimate(const char* label, const hecs::MetricEstimate& metric, const char* unit) {
+    std::cout << std::left << std::setw(27) << label
+              << " mean " << std::setw(10) << metric.mean
+              << " SD " << std::setw(10) << metric.standard_deviation
+              << " 95% t CI [" << metric.confidence_interval_95_lower
+              << ", " << metric.confidence_interval_95_upper << "]" << unit << '\n';
+}
+
+void print_monte_carlo_summary(
+    const hecs::SimulationConfig& config,
+    const hecs::MonteCarloSummary& summary) {
+    std::cout << std::fixed << std::setprecision(2)
+              << "HECS Monte Carlo simulation completed\n"
+              << "--------------------------------------\n";
+    print_scenario(config);
+    std::cout << "Replications:             " << summary.replications << "\n"
+              << "Seed range:               " << summary.first_seed << " to " << summary.last_seed << "\n\n"
+              << "Metric estimates across independent runs\n"
+              << "(mean, sample SD, approximate two-sided 95% Student-t interval)\n";
+    print_estimate("Total arrivals", summary.total_arrivals, " patients");
+    print_estimate("Completed ED encounters", summary.completed_ed_encounters, " patients");
+    print_estimate("Admission requests", summary.admission_requests, " patients");
+    print_estimate("Ward admissions", summary.ward_admissions, " patients");
+    print_estimate("Waiting at horizon", summary.current_waiting, " patients");
+    print_estimate("Boarding at horizon", summary.current_boarding, " patients");
+    print_estimate("Average wait", summary.average_wait_minutes, " minutes");
+    print_estimate("95th percentile wait", summary.p95_wait_minutes, " minutes");
+    print_estimate("Peak ED occupancy", summary.peak_ed_occupancy, " bays");
+    print_estimate("ED bay utilisation", summary.ed_bay_utilization_pct, "%");
+    print_estimate("Nurse utilisation", summary.nurse_utilization_pct, "%");
+    print_estimate("Physician utilisation", summary.physician_utilization_pct, "%");
+    print_estimate("Ward bed utilisation", summary.inpatient_bed_utilization_pct, "%");
 }
 
 }  // namespace
@@ -210,11 +256,23 @@ void print_summary(const hecs::SimulationConfig& config, const hecs::SimulationS
 int main(int argc, char* argv[]) {
     try {
         const CommandLineOptions options = parse_arguments(argc, argv);
-        const hecs::SimulationResult result = hecs::run_simulation(options.config);
-        print_summary(options.config, result.summary);
-        if (!options.csv_path.empty()) {
-            write_csv(options.csv_path, result);
-            std::cout << "CSV time series:          " << options.csv_path << '\n';
+        if (options.replications == 1) {
+            const hecs::SimulationResult result = hecs::run_simulation(options.config);
+            print_summary(options.config, result.summary);
+            if (!options.csv_path.empty()) {
+                write_csv(options.csv_path, result);
+                std::cout << "CSV time series:          " << options.csv_path << '\n';
+            }
+        } else {
+            const hecs::MonteCarloSummary summary =
+                hecs::run_monte_carlo(options.config, options.replications);
+            print_monte_carlo_summary(options.config, summary);
+            if (!options.csv_path.empty()) {
+                const hecs::SimulationResult first_run = hecs::run_simulation(options.config);
+                write_csv(options.csv_path, first_run);
+                std::cout << "CSV time series:          " << options.csv_path
+                          << " (first replication only; seed " << options.config.seed << ")\n";
+            }
         }
         std::cout << "\nPlanning model only; results are not clinical guidance.\n";
         return 0;

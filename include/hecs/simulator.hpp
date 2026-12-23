@@ -76,6 +76,32 @@ struct SimulationResult {
     std::vector<TimePoint> timeline;
 };
 
+struct MetricEstimate {
+    double mean{};
+    double standard_deviation{};
+    double confidence_interval_95_lower{};
+    double confidence_interval_95_upper{};
+};
+
+struct MonteCarloSummary {
+    int replications{};
+    std::uint32_t first_seed{};
+    std::uint32_t last_seed{};
+    MetricEstimate total_arrivals;
+    MetricEstimate completed_ed_encounters;
+    MetricEstimate admission_requests;
+    MetricEstimate ward_admissions;
+    MetricEstimate current_waiting;
+    MetricEstimate current_boarding;
+    MetricEstimate average_wait_minutes;
+    MetricEstimate p95_wait_minutes;
+    MetricEstimate peak_ed_occupancy;
+    MetricEstimate ed_bay_utilization_pct;
+    MetricEstimate nurse_utilization_pct;
+    MetricEstimate physician_utilization_pct;
+    MetricEstimate inpatient_bed_utilization_pct;
+};
+
 // Returns the hourly multiplier for the selected arrival profile. Minutes repeat every 24 hours.
 double arrival_rate_multiplier(ArrivalProfile profile, int minute_of_simulation);
 
@@ -84,6 +110,10 @@ void validate_config(const SimulationConfig& config);
 
 // Runs a reproducible, seeded operational simulation.
 SimulationResult run_simulation(const SimulationConfig& config);
+
+// Runs 2-1000 independent simulations using consecutive 32-bit seeds, beginning at config.seed.
+// Reported intervals are approximate two-sided 95% Student-t intervals for the replication means.
+MonteCarloSummary run_monte_carlo(const SimulationConfig& config, int replications);
 
 }  // namespace hecs
 

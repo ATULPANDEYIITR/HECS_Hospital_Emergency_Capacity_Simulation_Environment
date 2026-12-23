@@ -249,6 +249,58 @@ void test_patient_flow_is_conserved() {
             "every ward admission must be current or have completed an inpatient stay");
 }
 
+void test_monte_carlo_rejects_invalid_replication_counts() {
+    hecs::SimulationConfig config;
+    bool rejected_low = false;
+    bool rejected_high = false;
+    try {
+        static_cast<void>(hecs::run_monte_carlo(config, 1));
+    } catch (const std::invalid_argument&) {
+        rejected_low = true;
+    }
+    try {
+        static_cast<void>(hecs::run_monte_carlo(config, 1001));
+    } catch (const std::invalid_argument&) {
+        rejected_high = true;
+    }
+    require(rejected_low, "Monte Carlo API must reject fewer than two replications");
+    require(rejected_high, "Monte Carlo API must reject more than 1000 replications");
+}
+
+void test_monte_carlo_estimates_are_reproducible_and_bounded() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 12;
+    config.arrivals_per_hour = 6.0;
+    config.arrival_profile = hecs::ArrivalProfile::Diurnal;
+    config.seed = 4294967290U;
+
+    const auto first = hecs::run_monte_carlo(config, 20);
+    const auto second = hecs::run_monte_carlo(config, 20);
+    require(first.replications == 20, "Monte Carlo result must report its replication count");
+    require(first.first_seed == config.seed, "first replication must use the configured seed");
+    require(first.last_seed == 13U, "seed sequence must wrap safely at the 32-bit boundary");
+    require(std::abs(first.total_arrivals.mean - second.total_arrivals.mean) < 1e-12,
+            "same seed range must reproduce the Monte Carlo mean");
+    require(std::abs(first.total_arrivals.standard_deviation -
+                     second.total_arrivals.standard_deviation) < 1e-12,
+            "same seed range must reproduce the Monte Carlo standard deviation");
+    require(std::abs(first.average_wait_minutes.confidence_interval_95_lower -
+                     second.average_wait_minutes.confidence_interval_95_lower) < 1e-12,
+            "same seed range must reproduce the confidence interval");
+    require(first.total_arrivals.standard_deviation > 0.0,
+            "independent seeds should produce measurable arrival variation");
+    require(first.average_wait_minutes.confidence_interval_95_lower <=
+                first.average_wait_minutes.mean &&
+                first.average_wait_minutes.mean <=
+                first.average_wait_minutes.confidence_interval_95_upper,
+            "confidence interval must contain its estimated mean");
+    require(first.ed_bay_utilization_pct.confidence_interval_95_lower <=
+                first.ed_bay_utilization_pct.mean &&
+                first.ed_bay_utilization_pct.mean <=
+                first.ed_bay_utilization_pct.confidence_interval_95_upper,
+            "resource utilisation interval must contain its estimated mean");
+}
+
 }  // namespace
 
 int main() {
@@ -268,6 +320,8 @@ int main() {
         {"diurnal arrival profile", test_diurnal_profile_is_normalized_and_periodic},
         {"diurnal simulation timeline", test_diurnal_simulation_is_reproducible_and_records_effective_rate},
         {"diurnal expected daily volume", test_diurnal_profile_preserves_expected_daily_volume},
+        {"Monte Carlo rejects invalid replication counts", test_monte_carlo_rejects_invalid_replication_counts},
+        {"Monte Carlo statistics and reproducibility", test_monte_carlo_estimates_are_reproducible_and_bounded}
     };
 
     int failures = 0;
