@@ -134,6 +134,65 @@ void test_maximum_ward_capacity_does_not_overflow() {
             "ward utilisation must be positive and bounded for occupied high-capacity wards");
 }
 
+void test_flat_arrival_profile_is_constant() {
+    for (int minute = 0; minute < 4 * 24 * 60; minute += 37) {
+        require(std::abs(hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Flat, minute) - 1.0) < 1e-12,
+                "flat profile must use a constant multiplier of one");
+    }
+}
+
+void test_diurnal_profile_is_normalized_and_periodic() {
+    double multiplier_sum = 0.0;
+    for (int hour = 0; hour < 24; ++hour) {
+        multiplier_sum += hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Diurnal, hour * 60);
+    }
+    require(std::abs(multiplier_sum / 24.0 - 1.0) < 1e-12,
+            "diurnal profile must preserve the configured daily mean");
+    require(hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Diurnal, 18 * 60) >
+                hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Diurnal, 3 * 60),
+            "illustrative evening arrivals must exceed the overnight trough");
+    require(std::abs(hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Diurnal, 180) -
+                     hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Diurnal, 1620)) < 1e-12,
+            "diurnal profile must repeat every 24 hours");
+
+    bool rejected_negative_minute = false;
+    try {
+        static_cast<void>(hecs::arrival_rate_multiplier(hecs::ArrivalProfile::Diurnal, -1));
+    } catch (const std::invalid_argument&) {
+        rejected_negative_minute = true;
+    }
+    require(rejected_negative_minute, "negative simulation minutes must be rejected");
+}
+
+void test_diurnal_simulation_is_reproducible_and_records_effective_rate() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 48;
+    config.step_minutes = 17;
+    config.arrival_profile = hecs::ArrivalProfile::Diurnal;
+    config.seed = 4401;
+    const auto first = hecs::run_simulation(config);
+    const auto second = hecs::run_simulation(config);
+
+    require(first.summary.total_arrivals == second.summary.total_arrivals,
+            "diurnal simulation must be repeatable with the same seed");
+    require(first.timeline.size() == second.timeline.size(),
+            "diurnal timeline must be repeatable");
+    require(first.timeline.size() >= 48,
+            "diurnal simulation must preserve hour boundaries in its timeline");
+
+    bool saw_different_rates = false;
+    const double first_rate = first.timeline.front().expected_arrivals_per_hour;
+    for (std::size_t index = 0; index < first.timeline.size(); ++index) {
+        require(std::abs(first.timeline[index].expected_arrivals_per_hour -
+                         second.timeline[index].expected_arrivals_per_hour) < 1e-12,
+                "same profile and seed must produce the same effective arrival rates");
+        if (std::abs(first.timeline[index].expected_arrivals_per_hour - first_rate) > 1e-9) {
+            saw_different_rates = true;
+        }
+    }
+    require(saw_different_rates, "diurnal timeline must contain time-varying expected arrival rates");
+}
+
 void test_patient_flow_is_conserved() {
     hecs::SimulationConfig config;
     config.horizon_hours = 72;
@@ -178,6 +237,9 @@ int main() {
         {"bounded resource utilisation", test_resource_utilisation_is_bounded},
         {"maximum ward capacity does not overflow", test_maximum_ward_capacity_does_not_overflow},
         {"patient flow is conserved", test_patient_flow_is_conserved},
+        {"flat arrival profile", test_flat_arrival_profile_is_constant},
+        {"diurnal arrival profile", test_diurnal_profile_is_normalized_and_periodic},
+        {"diurnal simulation timeline", test_diurnal_simulation_is_reproducible_and_records_effective_rate},
     };
 
     int failures = 0;

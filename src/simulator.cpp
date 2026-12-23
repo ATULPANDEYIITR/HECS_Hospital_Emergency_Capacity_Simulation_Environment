@@ -1,6 +1,7 @@
 #include "hecs/simulator.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numeric>
 #include <random>
@@ -82,6 +83,35 @@ void validate_probability(double value, const std::string& name) {
 
 }  // namespace
 
+double arrival_rate_multiplier(ArrivalProfile profile, int minute_of_simulation) {
+    if (minute_of_simulation < 0) {
+        throw std::invalid_argument("Simulation minute must not be negative.");
+    }
+
+    switch (profile) {
+        case ArrivalProfile::Flat:
+            return 1.0;
+        case ArrivalProfile::Diurnal: {
+            // Illustrative hourly shape. Normalisation keeps the 24-hour mean at 1.0,
+            // so selecting this profile redistributes arrivals rather than inflating
+            // the expected daily arrival count.
+            static constexpr std::array<double, 24> hourly_weights{
+                0.55, 0.50, 0.48, 0.46, 0.48, 0.55,
+                0.68, 0.82, 0.92, 0.98, 1.02, 1.05,
+                1.08, 1.06, 1.04, 1.02, 1.08, 1.18,
+                1.30, 1.38, 1.40, 1.30, 1.05, 0.85
+            };
+            const double total_weight =
+                std::accumulate(hourly_weights.begin(), hourly_weights.end(), 0.0);
+            const double average_weight = total_weight / static_cast<double>(hourly_weights.size());
+            const auto hour = static_cast<std::size_t>((minute_of_simulation / 60) % 24);
+            return hourly_weights[hour] / average_weight;
+        }
+    }
+
+    throw std::invalid_argument("Unsupported arrival profile.");
+}
+
 void validate_config(const SimulationConfig& config) {
     if (config.horizon_hours < 1 || config.horizon_hours > 720) {
         throw std::invalid_argument("--hours must be between 1 and 720.");
@@ -104,6 +134,10 @@ void validate_config(const SimulationConfig& config) {
     }
     if (config.inpatient_beds < 0 || config.inpatient_beds > 100000) {
         throw std::invalid_argument("--ward-beds must be between 0 and 100000.");
+    }
+    if (config.arrival_profile != ArrivalProfile::Flat &&
+        config.arrival_profile != ArrivalProfile::Diurnal) {
+        throw std::invalid_argument("Unsupported arrival profile.");
     }
 
     validate_probability(config.critical_probability, "critical_probability");
@@ -243,13 +277,21 @@ SimulationResult run_simulation(const SimulationConfig& config) {
     };
 
     for (int now = 0; now < horizon_minutes;) {
-        const int duration = std::min(config.step_minutes, horizon_minutes - now);
+        // End each step at an hour boundary so the arrival-rate profile never changes
+        // partway through a Poisson interval.
+        const int minutes_until_hour_boundary = 60 - (now % 60);
+        const int duration = std::min(
+            {config.step_minutes, horizon_minutes - now, minutes_until_hour_boundary});
         release_expired_inpatients(now);
         finish_treatment(now);
         transfer_boarding_patients(now);
 
+        const double profile_multiplier =
+            arrival_rate_multiplier(config.arrival_profile, now);
+        const double effective_arrivals_per_hour =
+            config.arrivals_per_hour * profile_multiplier;
         arrival_distribution = std::poisson_distribution<int>(
-            config.arrivals_per_hour * static_cast<double>(duration) / 60.0);
+            effective_arrivals_per_hour * static_cast<double>(duration) / 60.0);
         const int arrivals = arrival_distribution(generator);
         for (int index = 0; index < arrivals; ++index) {
             waiting.push_back({next_patient_id++, sample_acuity(config, generator), now});
@@ -261,10 +303,10 @@ SimulationResult run_simulation(const SimulationConfig& config) {
         summary.max_waiting_queue = std::max(summary.max_waiting_queue,
                                              static_cast<int>(waiting.size()));
         summary.peak_ed_occupancy = std::max(summary.peak_ed_occupancy, ed_occupied);
-        result.timeline.push_back({now, static_cast<int>(waiting.size()),
-                                   static_cast<int>(active.size()), static_cast<int>(boarding.size()),
-                                   static_cast<int>(inpatients.size()), ed_occupied,
-                                   nurses_in_use, physicians_in_use});
+        result.timeline.push_back({now, effective_arrivals_per_hour,
+                                   static_cast<int>(waiting.size()), static_cast<int>(active.size()),
+                                   static_cast<int>(boarding.size()), static_cast<int>(inpatients.size()),
+                                   ed_occupied, nurses_in_use, physicians_in_use});
 
         ed_bay_minutes += static_cast<double>(ed_occupied * duration);
         nurse_minutes += static_cast<double>(nurses_in_use * duration);

@@ -12,6 +12,11 @@ enum class Acuity : int {
     Standard = 2
 };
 
+enum class ArrivalProfile : int {
+    Flat = 0,
+    Diurnal = 1
+};
+
 struct SimulationConfig {
     int horizon_hours{24};
     int step_minutes{5};
@@ -20,6 +25,7 @@ struct SimulationConfig {
     int nurses{8};
     int physicians{4};
     int inpatient_beds{30};
+    ArrivalProfile arrival_profile{ArrivalProfile::Flat};
     std::uint32_t seed{42};
 
     double critical_probability{0.10};
@@ -33,6 +39,7 @@ struct SimulationConfig {
 
 struct TimePoint {
     int minute{};
+    double expected_arrivals_per_hour{};
     int waiting{};
     int in_treatment{};
     int boarding{};
@@ -68,6 +75,9 @@ struct SimulationResult {
     SimulationSummary summary;
     std::vector<TimePoint> timeline;
 };
+
+// Returns the hourly multiplier for the selected arrival profile. Minutes repeat every 24 hours.
+double arrival_rate_multiplier(ArrivalProfile profile, int minute_of_simulation);
 
 // Throws std::invalid_argument when a configuration is outside supported bounds.
 void validate_config(const SimulationConfig& config);

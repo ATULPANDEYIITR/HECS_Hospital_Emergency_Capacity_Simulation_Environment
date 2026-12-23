@@ -50,6 +50,13 @@ if(HECS_BUILD_TESTS)
         --critical-share 0.5 --urgent-share 0.5 --standard-share 0.5
     )
     set_tests_properties(hecs_cli_rejects_invalid_acuity_mix PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME hecs_cli_diurnal_profile COMMAND hecs_sim
+        --hours 24 --arrival-rate 8 --arrival-profile diurnal --seed 42
+    )
+    add_test(NAME hecs_cli_rejects_invalid_arrival_profile COMMAND hecs_sim
+        --arrival-profile hourly
+    )
+    set_tests_properties(hecs_cli_rejects_invalid_arrival_profile PROPERTIES WILL_FAIL TRUE)
 endif()
 
 install(TARGETS hecs_sim RUNTIME DESTINATION bin)

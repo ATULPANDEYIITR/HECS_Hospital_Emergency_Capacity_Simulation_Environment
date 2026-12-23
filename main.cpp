@@ -50,6 +50,16 @@ double parse_number(const std::string& value, const std::string& option) {
     return parsed;
 }
 
+const char* arrival_profile_name(hecs::ArrivalProfile profile) {
+    switch (profile) {
+        case hecs::ArrivalProfile::Flat:
+            return "flat";
+        case hecs::ArrivalProfile::Diurnal:
+            return "diurnal";
+    }
+    return "unknown";
+}
+
 void print_help(std::ostream& output) {
     output << "HECS - Hospital Emergency Capacity Simulation Environment\n\n"
            << "Usage: hecs_sim [options]\n\n"
@@ -57,6 +67,7 @@ void print_help(std::ostream& output) {
            << "  --hours N           Simulation horizon in hours (1-720; default 24)\n"
            << "  --step-minutes N    Simulation time step in minutes (1-60; default 5)\n"
            << "  --arrival-rate N    Expected arrivals per hour (0-10000; default 8)\n"
+           << "  --arrival-profile P Arrival pattern: flat or diurnal (default flat)\n"
            << "  --ed-bays N         Emergency treatment bays (1-10000; default 12)\n"
            << "  --nurses N          Available nurses (1-10000; default 8)\n"
            << "  --physicians N      Available physicians (1-10000; default 4)\n"
@@ -97,6 +108,14 @@ CommandLineOptions parse_arguments(int argc, char* argv[]) {
             options.config.step_minutes = parse_integer(value, option);
         } else if (option == "--arrival-rate") {
             options.config.arrivals_per_hour = parse_number(value, option);
+        } else if (option == "--arrival-profile") {
+            if (value == "flat") {
+                options.config.arrival_profile = hecs::ArrivalProfile::Flat;
+            } else if (value == "diurnal") {
+                options.config.arrival_profile = hecs::ArrivalProfile::Diurnal;
+            } else {
+                throw std::invalid_argument("--arrival-profile must be flat or diurnal.");
+            }
         } else if (option == "--ed-bays") {
             options.config.ed_bays = parse_integer(value, option);
         } else if (option == "--nurses") {
@@ -137,9 +156,10 @@ void write_csv(const std::string& path, const hecs::SimulationResult& result) {
     if (!output) {
         throw std::runtime_error("Could not open CSV output file: " + path);
     }
-    output << "minute,waiting,in_treatment,boarding,inpatient,ed_occupied,nurses_in_use,physicians_in_use\n";
+    output << "minute,expected_arrivals_per_hour,waiting,in_treatment,boarding,inpatient,ed_occupied,nurses_in_use,physicians_in_use\n";
     for (const auto& point : result.timeline) {
-        output << point.minute << ',' << point.waiting << ',' << point.in_treatment << ','
+        output << point.minute << ',' << point.expected_arrivals_per_hour << ','
+               << point.waiting << ',' << point.in_treatment << ','
                << point.boarding << ',' << point.inpatient << ',' << point.ed_occupied << ','
                << point.nurses_in_use << ',' << point.physicians_in_use << '\n';
     }
@@ -153,7 +173,8 @@ void print_summary(const hecs::SimulationConfig& config, const hecs::SimulationS
               << "HECS simulation completed\n"
               << "-------------------------\n"
               << "Horizon:                 " << config.horizon_hours << " hours\n"
-              << "Arrival rate:            " << config.arrivals_per_hour << " patients/hour\n"
+              << "Average arrival rate:   " << config.arrivals_per_hour << " patients/hour\n"
+              << "Arrival profile:        " << arrival_profile_name(config.arrival_profile) << "\n"
               << "ED bays / nurses / MDs:  " << config.ed_bays << " / " << config.nurses
               << " / " << config.physicians << "\n"
               << "Inpatient beds:          " << config.inpatient_beds << "\n"
