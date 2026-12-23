@@ -156,6 +156,7 @@ void write_csv(const std::string& path, const hecs::SimulationResult& result) {
     if (!output) {
         throw std::runtime_error("Could not open CSV output file: " + path);
     }
+    output << std::setprecision(12);
     output << "minute,expected_arrivals_per_hour,waiting,in_treatment,boarding,inpatient,ed_occupied,nurses_in_use,physicians_in_use\n";
     for (const auto& point : result.timeline) {
         output << point.minute << ',' << point.expected_arrivals_per_hour << ','

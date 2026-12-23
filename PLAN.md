@@ -20,7 +20,8 @@
 - [x] Expand automated CI to build and test with GCC and Clang.
 - [x] Add flat and synthetic diurnal arrival profiles with a normalised 24-hour average.
 - [x] Split simulation steps at hourly boundaries and export effective expected arrival rates.
-- [x] Add automated tests for arrival profile normalisation, periodicity, reproducibility and invalid values.
+- [x] Add automated tests for arrival profile normalisation, periodicity, reproducibility, invalid values and expected-volume conservation.
+- [x] Preserve precision in exported effective arrival rates.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones

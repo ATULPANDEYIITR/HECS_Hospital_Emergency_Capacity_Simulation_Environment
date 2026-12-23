@@ -193,6 +193,33 @@ void test_diurnal_simulation_is_reproducible_and_records_effective_rate() {
     require(saw_different_rates, "diurnal timeline must contain time-varying expected arrival rates");
 }
 
+void test_diurnal_profile_preserves_expected_daily_volume() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 48;
+    config.step_minutes = 17;
+    config.arrivals_per_hour = 9.25;
+    config.arrival_profile = hecs::ArrivalProfile::Diurnal;
+    config.seed = 8812;
+
+    const auto result = hecs::run_simulation(config);
+    double integrated_expected_arrivals = 0.0;
+    for (std::size_t index = 0; index < result.timeline.size(); ++index) {
+        const int end_minute = index + 1 < result.timeline.size()
+            ? result.timeline[index + 1].minute
+            : config.horizon_hours * 60;
+        const int duration_minutes = end_minute - result.timeline[index].minute;
+        require(duration_minutes > 0, "timeline intervals must have positive duration");
+        integrated_expected_arrivals +=
+            result.timeline[index].expected_arrivals_per_hour *
+            static_cast<double>(duration_minutes) / 60.0;
+    }
+
+    const double configured_expected_arrivals =
+        config.arrivals_per_hour * static_cast<double>(config.horizon_hours);
+    require(std::abs(integrated_expected_arrivals - configured_expected_arrivals) < 1e-8,
+            "diurnal profile must preserve expected arrivals over complete 24-hour days");
+}
+
 void test_patient_flow_is_conserved() {
     hecs::SimulationConfig config;
     config.horizon_hours = 72;
@@ -240,6 +267,7 @@ int main() {
         {"flat arrival profile", test_flat_arrival_profile_is_constant},
         {"diurnal arrival profile", test_diurnal_profile_is_normalized_and_periodic},
         {"diurnal simulation timeline", test_diurnal_simulation_is_reproducible_and_records_effective_rate},
+        {"diurnal expected daily volume", test_diurnal_profile_preserves_expected_daily_volume},
     };
 
     int failures = 0;

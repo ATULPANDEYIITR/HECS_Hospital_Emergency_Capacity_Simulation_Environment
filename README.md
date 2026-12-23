@@ -7,7 +7,7 @@ HECS is a C++17 command-line simulator for exploring how emergency department ar
 ## Features
 
 - Seeded Poisson arrival simulation with critical, urgent and standard acuity groups.
-- Flat or hourly diurnal arrival patterns with a normalised 24-hour average demand.
+- Flat or hourly diurnal arrival patterns with a normalised 24-hour average demand and exact expected-volume regression coverage.
 - Priority-based waiting queues and configurable ED bays, nurses, physicians and inpatient beds.
 - Acuity-dependent treatment duration, admission probability and inpatient stay assumptions.
 - ED boarding when ward beds are unavailable, with transfer when beds become available.

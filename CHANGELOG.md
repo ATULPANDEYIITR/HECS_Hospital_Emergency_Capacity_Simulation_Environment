@@ -9,7 +9,8 @@ All notable changes to HECS are documented here.
 - Flat and normalised diurnal hourly patient arrival profiles.
 - Hour-boundary-aware Poisson sampling, even when the configured simulation step does not divide an hour.
 - Effective expected arrival rate in each simulation timeline row and CSV export.
-- Tests for flat-profile constancy, daily normalisation, 24-hour periodicity, deterministic runs and invalid profile inputs.
+- Tests for flat-profile constancy, daily normalisation, 24-hour periodicity, deterministic runs, invalid profile inputs and integrated expected-volume preservation.
+- CSV expected-arrival rates written with 12 significant digits.
 
 ### Fixed
 

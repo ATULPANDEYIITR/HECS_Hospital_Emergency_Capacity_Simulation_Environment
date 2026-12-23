@@ -15,7 +15,7 @@ HECS is a discrete-time operational planning model for exploring how emergency a
 
 The default `flat` profile applies the configured average arrival rate uniformly through the simulated day. The optional `diurnal` profile applies a synthetic hourly curve with lower overnight demand and higher late-afternoon/evening demand. The 24 hourly weights are normalised so their arithmetic mean is exactly 1.0; the expected total arrivals across a complete day therefore remain equal to the configured average arrival rate multiplied by 24 hours.
 
-The simulation splits time steps at hour boundaries before sampling arrivals. This prevents a single Poisson interval from spanning two different hourly arrival rates, including when the configured step size does not divide 60 evenly. The CSV records the effective expected arrivals per hour at each time point.
+The simulation splits time steps at hour boundaries before sampling arrivals. This prevents a single Poisson interval from spanning two different hourly arrival rates, including when the configured step size does not divide 60 evenly. The weighted sum of effective hourly rates over a complete 24-hour day equals the configured daily expected arrival total. The CSV records the effective expected arrivals per hour at each time point with 12 significant digits.
 
 The built-in shape is an illustrative assumption only. It is not based on a specific hospital, region or published dataset. Replace it with a locally calibrated pattern before using HECS for real operational planning.
 
