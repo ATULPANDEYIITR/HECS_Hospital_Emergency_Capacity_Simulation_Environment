@@ -2,6 +2,20 @@
 
 All notable changes to HECS are documented here.
 
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- Repeatable Monte Carlo runs with consecutive 32-bit seeds and explicit replication limits.
+- Run-level means, sample standard deviations and approximate two-sided 95% Student-t intervals for operational metrics.
+- Regression tests for seed reproducibility, seed wraparound, interval bounds and invalid replication counts.
+- CLI Monte Carlo smoke test and invalid replication-count test.
+
+### Changed
+
+- Retained the existing single-run behaviour as the default with \`--replications 1\`.
+- Documented that multi-run CSV output contains only the first replication's timeline.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added
@@ -18,7 +32,7 @@ All notable changes to HECS are documented here.
 
 ### Maintenance
 
-- Upgraded `actions/checkout` from v4 to v7 to use the current Node.js 24 action runtime and avoid the hosted-runner Node.js 20 deprecation warning.
+- Upgraded \`actions/checkout\` from v4 to v7 to use the current Node.js 24 action runtime and avoid the hosted-runner Node.js 20 deprecation warning.
 
 ## [1.1.0] - 2026-12-23
 
@@ -28,7 +42,7 @@ All notable changes to HECS are documented here.
 - Command-line controls for acuity-specific inpatient admission probabilities.
 - Run summaries that print the scenario assumptions used for each simulation.
 - Separate inpatient discharge counts and patient-flow conservation checks.
-- GCC and Clang CI matrix for every push and pull request targeting `main`.
+- GCC and Clang CI matrix for every push and pull request targeting \`main\`.
 - Regression coverage for maximum supported inpatient capacity and horizon.
 - CLI tests for custom acuity configuration and invalid probability mixes.
 

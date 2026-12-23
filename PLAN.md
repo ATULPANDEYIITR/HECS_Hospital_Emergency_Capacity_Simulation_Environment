@@ -23,6 +23,9 @@
 - [x] Add automated tests for arrival profile normalisation, periodicity, reproducibility, invalid values and expected-volume conservation.
 - [x] Preserve precision in exported effective arrival rates.
 - [x] Upgrade the GitHub Actions checkout step to the current Node.js 24-compatible major version.
+- [x] Add repeatable Monte Carlo replications with independent seeds and summary statistics.
+- [x] Report sample standard deviations and approximate 95% Student-t intervals for run-level metrics.
+- [x] Test Monte Carlo reproducibility, seed wraparound, interval bounds and invalid replication counts.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones
@@ -41,4 +44,5 @@
 - Emergency bay occupancy includes active treatment and patients boarding while waiting for an inpatient bed.
 - Critical patients receive queue priority and require two nurses; every active treatment uses one physician.
 - The built-in diurnal arrival curve is synthetic and must be calibrated against approved local aggregate data before operational use.
+- Monte Carlo replications use a consecutive seed sequence and report variability between runs; confidence intervals do not account for uncertainty in the model assumptions.
 - The model is illustrative. It does not estimate clinical outcomes, replace local operational data, or provide patient-level care recommendations.
