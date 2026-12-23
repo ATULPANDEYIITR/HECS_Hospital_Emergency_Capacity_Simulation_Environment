@@ -1,0 +1,30 @@
+# HECS agent progress
+
+## Completed
+
+- Verified authenticated GitHub access with admin and push permissions.
+- Confirmed main is the default branch at baseline commit 2fdbecd44a346d2b6a82b38c7c71285f6a149476.
+- Created backup-before-agent branch at the baseline commit. A tag could not be created because the connected GitHub actions do not expose tag creation.
+- Inspected all five tracked starter files, the recent commit history, issues, pull requests, workflow runs and releases.
+- Ran the baseline CMake build and both starter executables successfully. The baseline had no simulation functionality or tests.
+- Implemented a C++17 discrete-time emergency capacity simulator with stochastic arrivals, acuity priority, ED resources, inpatient admissions, boarding, wait/utilisation metrics and CSV time-series export.
+- Added input validation, six unit test cases, CMake install rules, a GitHub Actions workflow, .env.example, and project/model documentation.
+- Verified Release builds with GCC 14 and Clang 17; all four CTest targets pass with each compiler.
+- Verified the same four CTest targets under AddressSanitizer and UndefinedBehaviorSanitizer.
+- Verified CLI help, deterministic seeded execution, CSV export, invalid numeric/option handling, and installation to a separate prefix.
+- Rebuilt and tested a clean source copy using only the README build/test instructions.
+- Reviewed the final source diff, passed git diff --check, and found no known credential patterns. Build output and generated CSV reports are excluded from Git.
+- Pushed implementation commit e2f56b914d8c4b20f81a6ffecb8e51a217f1c0c3 and CI/configuration commit d1715b0a423a5dbe9fef89c0aa73de116fb6395a to main using fast-forward updates.
+
+## Decisions
+
+- Retained C++17 and CMake as the supported runtime/build path.
+- Used only the C++ standard library; no dependency installation or paid service is needed.
+- Removed the initial Python print-only stub because it duplicated no useful functionality and the repository's build system identifies this as a C++ project.
+- Model results are explicitly labelled as operational planning/education only, not clinical guidance.
+
+## Pending verification
+
+- Verify the GitHub Actions result for the final documentation commit.
+- A true network git clone was not available in the local execution environment; a clean source copy was rebuilt and tested instead.
+- The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.
