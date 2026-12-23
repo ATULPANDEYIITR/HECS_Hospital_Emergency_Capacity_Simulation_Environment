@@ -22,7 +22,9 @@
 - Diurnal-arrivals commit 7d9da1a689b4ce359c36bb7d51ed792e7d2b4315 added flat/diurnal arrival profiles, hourly boundary-aware sampling, CSV effective-rate output and tests for normalisation, periodicity and determinism.
 - GitHub Actions runs 51230681476 and 51230787322 passed both GCC and Clang jobs with all 8 CTest targets passing on each compiler.
 - Added an end-to-end weighted-arrival-volume invariant and increased CSV effective-rate output precision to 12 significant digits.
-- Upgraded `actions/checkout` from v4 to v7 after GitHub Actions reported the v4 Node.js 20 deprecation warning; this upgrade is awaiting its CI matrix verification.
+- Expected-volume regression commit 28840c8494d46fa886a1ad34d8d03eb8b7cbfaea passed GitHub Actions run 51231081525 with GCC and Clang; all 8 CTest targets passed in each job.
+- Upgraded `actions/checkout` from v4 to v7 to use the Node.js 24 runtime.
+- GitHub Actions run 51231149425 passed after the checkout v7 upgrade; both compiler jobs passed all 8 CTest targets and CLI smoke tests. The Node.js 20 deprecation warning no longer appeared.
 
 ## Decisions
 
@@ -33,7 +35,7 @@
 
 ## Pending verification and constraints
 
-- Verify the expected-volume regression, CSV precision update and checkout v7 workflow through the GCC/Clang CI matrix.
+- The implementation and CI changes in this refinement cycle are verified. Outstanding repository-level limitations remain the unavailable tag/release operation and the blocked local network clone.
 
 - A true network git clone could not be completed: the local execution environment reported that it could not resolve github.com. A clean source copy was rebuilt and tested instead; GitHub Actions also completed a real checkout/build/test successfully.
 - The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.
