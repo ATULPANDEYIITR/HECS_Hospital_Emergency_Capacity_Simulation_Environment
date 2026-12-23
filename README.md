@@ -46,6 +46,16 @@ Run a customised scenario:
 ./build/hecs_sim --hours 48 --arrival-rate 12 --ed-bays 16 --nurses 12 --physicians 6 --ward-beds 40 --seed 2026
 ```
 
+Set a different patient mix and admission assumptions for a scenario:
+
+```bash
+./build/hecs_sim --hours 48 --arrival-rate 12 \
+  --critical-share 0.15 --urgent-share 0.35 --standard-share 0.50 \
+  --critical-admission-probability 0.80 \
+  --urgent-admission-probability 0.40 \
+  --standard-admission-probability 0.10 --seed 2026
+```
+
 Export time-series data:
 
 ```bash
@@ -69,9 +79,17 @@ See every supported option:
 | `--nurses` | 1-10000 | 8 | Available nurses |
 | `--physicians` | 1-10000 | 4 | Available physicians |
 | `--ward-beds` | 0-100000 | 30 | Inpatient beds available to admitted patients |
+| `--critical-share` | 0-1 | 0.10 | Share of arrivals assigned critical acuity |
+| `--urgent-share` | 0-1 | 0.30 | Share of arrivals assigned urgent acuity |
+| `--standard-share` | 0-1 | 0.60 | Share of arrivals assigned standard acuity |
+| `--critical-admission-probability` | 0-1 | 0.75 | Admission probability after critical treatment |
+| `--urgent-admission-probability` | 0-1 | 0.35 | Admission probability after urgent treatment |
+| `--standard-admission-probability` | 0-1 | 0.10 | Admission probability after standard treatment |
 | `--seed` | 0-4294967295 | 42 | Random seed for repeatable runs |
 | `--csv PATH` | non-empty path | none | Write the time series to a CSV file |
 | `--help` | n/a | n/a | Print usage |
+
+The three acuity shares must each be between 0 and 1 and must sum to 1.0. Each admission probability must be between 0 and 1. All six values are model assumptions, not clinical estimates. The run summary prints the effective values used for the scenario.
 
 The `--csv` output includes simulation minute, waiting patients, patients in treatment, boarding patients, inpatients, ED bays occupied, nurses in use and physicians in use. Generated CSV files are ignored by Git by default.
 
@@ -89,7 +107,7 @@ The tests cover default and invalid configuration, zero arrivals, seeded repeata
 
 All supported scenario settings are command-line arguments. HECS does not read environment variables and does not require a `.env` file. `.env.example` is retained as a clear configuration note for deployment tooling.
 
-The acuity mix, admission probabilities, treatment-duration ranges and inpatient-stay range are documented in [docs/model.md](docs/model.md) and defined in the simulator configuration/source. They are assumptions, not validated hospital benchmarks.
+The acuity mix and admission probabilities can be set from the command line. Treatment-duration ranges and inpatient-stay assumptions are fixed in the simulator implementation. These values are illustrative and are not validated hospital benchmarks.
 
 ## Architecture
 

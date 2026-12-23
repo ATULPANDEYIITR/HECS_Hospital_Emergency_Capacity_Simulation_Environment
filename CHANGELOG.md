@@ -2,6 +2,21 @@
 
 All notable changes to HECS are documented here.
 
+## [1.1.0] - 2026-12-23
+
+### Added
+
+- Command-line controls for critical, urgent and standard patient shares.
+- Command-line controls for acuity-specific inpatient admission probabilities.
+- Run summaries that print the scenario assumptions used for each simulation.
+- Regression coverage for maximum supported inpatient capacity and horizon.
+- CLI tests for custom acuity configuration and invalid probability mixes.
+
+### Fixed
+
+- Prevented signed integer overflow in the inpatient-bed capacity-minutes calculation.
+- Added timeline checks to verify ED bay, nursing, physician and inpatient capacity constraints.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

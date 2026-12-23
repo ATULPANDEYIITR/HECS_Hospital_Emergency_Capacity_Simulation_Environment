@@ -11,17 +11,25 @@ HECS is a discrete-time operational planning model for exploring how emergency a
 5. Patients admitted to a ward occupy an inpatient bed for a sampled stay. When no inpatient bed is available, the patient boards in the emergency department and continues to occupy an ED bay until transfer.
 6. Inpatient beds are released when the sampled stay ends. Boarding patients are transferred in acuity/arrival order when beds become available.
 
+## Scenario parameters
+
+The command line can configure the patient acuity mix with `--critical-share`, `--urgent-share` and `--standard-share`. Each value must be between 0 and 1, and the three values must sum to 1.0. Admission decisions after treatment can be configured with `--critical-admission-probability`, `--urgent-admission-probability` and `--standard-admission-probability`, each between 0 and 1.
+
+The run summary prints arrival rate, ED/staff/ward capacity, acuity shares, admission probabilities and random seed so exported results can be interpreted alongside the scenario assumptions. The treatment-duration and inpatient-stay ranges remain fixed illustrative assumptions in the source code.
+
 ## Outputs
 
-The summary reports total arrivals, completed ED encounters, discharges, admission requests, ward admissions, end-of-horizon queues and occupancy, average and 95th-percentile waits for patients who started treatment, peak ED occupancy, and time-weighted resource utilisation. The optional CSV records queue and resource occupancy at each simulation step.
+The summary reports total arrivals, completed ED encounters, discharges, admission requests, ward admissions, end-of-horizon queues and occupancy, average and 95th-percentile waits for patients who started treatment, peak ED occupancy, and step-weighted resource utilisation. Average wait excludes patients who have not started treatment by the end of the simulation. The optional CSV records queue and resource occupancy at each simulation step.
 
-Utilisation values are time-weighted over the simulated horizon. Ward bed utilisation is reported as zero when the configured ward-bed capacity is zero. Patients still waiting, receiving treatment or boarding at the horizon remain in the corresponding end-of-horizon counts.
+Utilisation is accumulated by multiplying each step's observed occupancy by the duration of that step. Ward bed utilisation is reported as zero when the configured ward-bed capacity is zero. Patients still waiting, receiving treatment or boarding at the horizon remain in the corresponding end-of-horizon counts.
 
 ## Important limitations
 
 - This model is illustrative and is not clinically validated.
 - It does not represent clinical outcomes, diagnostic decisions, treatment effectiveness, mortality, safety events, staffing skill mix, real shift schedules, or detailed ward specialties.
 - Acuity, admission probability, treatment duration and inpatient length-of-stay distributions are simplified assumptions, not empirically fitted values.
+- The model advances in fixed time steps. Treatment completions and inpatient discharges are applied at the first step boundary at or after their sampled end time. Smaller steps improve time resolution but increase the number of simulation iterations.
+- Average waiting time is calculated only for patients who entered treatment during the horizon; people still waiting at the end are reported separately and are not included in that average.
 - Patients who have started treatment but whose treatment end time is beyond the horizon remain in treatment at the end of the run.
 - The results should not be used for patient-level triage, diagnosis, treatment, staffing mandates or investment decisions without local validation and expert review.
 - Random-number distributions can vary in implementation details across C++ standard-library vendors. Reproducibility is guaranteed for repeated runs with the same implementation, configuration and seed, not necessarily across all platforms.
