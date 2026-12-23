@@ -13,7 +13,7 @@ HECS is a discrete-time operational planning model for exploring how emergency a
 
 ## Arrival profiles
 
-The default \`flat\` profile applies the configured average arrival rate uniformly through the simulated day. The optional \`diurnal\` profile applies a synthetic hourly curve with lower overnight demand and higher late-afternoon/evening demand. The 24 hourly weights are normalised so their arithmetic mean is exactly 1.0; the expected total arrivals across a complete day therefore remain equal to the configured average arrival rate multiplied by 24 hours.
+The default `flat` profile applies the configured average arrival rate uniformly through the simulated day. The optional `diurnal` profile applies a synthetic hourly curve with lower overnight demand and higher late-afternoon/evening demand. The 24 hourly weights are normalised so their arithmetic mean is exactly 1.0; the expected total arrivals across a complete day therefore remain equal to the configured average arrival rate multiplied by 24 hours.
 
 The simulation splits time steps at hour boundaries before sampling arrivals. This prevents a single Poisson interval from spanning two different hourly arrival rates, including when the configured step size does not divide 60. The weighted sum of effective hourly rates over a complete 24-hour day equals the configured daily expected arrival total. The CSV records the effective expected arrivals per hour at each time point with 12 significant digits.
 
@@ -21,19 +21,19 @@ The built-in shape is an illustrative assumption only. It is not based on a spec
 
 ## Scenario parameters
 
-The command line can configure the patient acuity mix with \`--critical-share\`, \`--urgent-share\` and \`--standard-share\`. Each value must be between 0 and 1, and the three values must sum to 1.0. Admission decisions after treatment can be configured with \`--critical-admission-probability\`, \`--urgent-admission-probability\` and \`--standard-admission-probability\`, each between 0 and 1.
+The command line can configure the patient acuity mix with `--critical-share`, `--urgent-share` and `--standard-share`. Each value must be between 0 and 1, and the three values must sum to 1.0. Admission decisions after treatment can be configured with `--critical-admission-probability`, `--urgent-admission-probability` and `--standard-admission-probability`, each between 0 and 1.
 
 The run summary prints average arrival rate, selected arrival profile, ED/staff/ward capacity, acuity shares, admission probabilities and random seed so exported results can be interpreted alongside the scenario assumptions. The treatment-duration and inpatient-stay ranges remain fixed illustrative assumptions in the source code.
 
 ## Monte Carlo replications
 
-Set \`--replications N\` to run the same scenario independently with consecutive 32-bit seeds beginning at the configured \`--seed\`. A value of one retains the ordinary single-run report. Values from 2 through 1000 produce a Monte Carlo summary.
+Set `--replications N` to run the same scenario independently with consecutive 32-bit seeds beginning at the configured `--seed`. A value of one retains the ordinary single-run report. Values from 2 through 1000 produce a Monte Carlo summary.
 
 For each replication, HECS records selected run-level metrics. It reports their arithmetic mean, sample standard deviation and an approximate two-sided 95% Student-t confidence interval for the mean. The sample standard deviation describes variation between seeded runs. The interval estimates Monte Carlo sampling uncertainty in the mean under the model and fixed scenario assumptions.
 
 The Student-t critical value uses tabulated values through 30 degrees of freedom and a Cornish-Fisher approximation for larger samples. These are approximate intervals, not guarantees. Small samples, strongly skewed metrics, metrics with many zero values, and model assumptions that do not reflect local conditions can make the interval misleading. Increasing the number of replications can reduce Monte Carlo error, but it cannot correct inaccurate arrival, acuity, treatment-time, admission or length-of-stay assumptions.
 
-The Monte Carlo API accepts 2-1000 replications. Seed addition uses unsigned 32-bit arithmetic, so wraparound at the maximum seed is defined and reproducible. The optional \`--summary-csv PATH\` writes one row per estimated metric with the mean, sample standard deviation and interval bounds. It requires at least two replications. When \`--csv\` is supplied with multiple replications, the file contains only the first replication's time series. It must not be interpreted as a pooled or average timeline.
+The Monte Carlo API accepts 2-1000 replications. Seed addition uses unsigned 32-bit arithmetic, so wraparound at the maximum seed is defined and reproducible. The optional `--summary-csv PATH` writes one row per estimated metric with the replication count, first and last seed, mean, sample standard deviation and interval bounds. It requires at least two replications. When `--csv` is supplied with multiple replications, the file contains only the first replication's time series. It must not be interpreted as a pooled or average timeline.
 
 ## Outputs
 
