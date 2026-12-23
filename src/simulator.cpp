@@ -145,12 +145,14 @@ SimulationResult run_simulation(const SimulationConfig& config) {
     int observed_minutes = 0;
 
     auto release_expired_inpatients = [&](int now) {
+        const std::size_t previous_size = inpatients.size();
         inpatients.erase(
             std::remove_if(inpatients.begin(), inpatients.end(),
                            [now](const InpatientStay& stay) {
                                return stay.discharge_minute <= now;
                            }),
             inpatients.end());
+        summary.inpatient_discharges += static_cast<int>(previous_size - inpatients.size());
     };
 
     auto transfer_boarding_patients = [&](int now) {

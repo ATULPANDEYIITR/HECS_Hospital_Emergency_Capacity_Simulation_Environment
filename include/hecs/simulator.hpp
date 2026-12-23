@@ -46,6 +46,7 @@ struct SimulationSummary {
     int total_arrivals{};
     int completed_ed_encounters{};
     int discharges{};
+    int inpatient_discharges{};
     int admission_requests{};
     int ward_admissions{};
     int current_waiting{};

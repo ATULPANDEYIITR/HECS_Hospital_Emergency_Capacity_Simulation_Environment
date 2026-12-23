@@ -134,6 +134,35 @@ void test_maximum_ward_capacity_does_not_overflow() {
             "ward utilisation must be positive and bounded for occupied high-capacity wards");
 }
 
+void test_patient_flow_is_conserved() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 72;
+    config.arrivals_per_hour = 20.0;
+    config.ed_bays = 8;
+    config.nurses = 10;
+    config.physicians = 4;
+    config.inpatient_beds = 12;
+    config.seed = 991;
+
+    const auto result = hecs::run_simulation(config);
+    const auto& summary = result.summary;
+    const long long accounted_for =
+        static_cast<long long>(summary.current_waiting) +
+        static_cast<long long>(summary.current_in_treatment) +
+        static_cast<long long>(summary.current_boarding) +
+        static_cast<long long>(summary.current_inpatient) +
+        static_cast<long long>(summary.discharges) +
+        static_cast<long long>(summary.inpatient_discharges);
+
+    require(accounted_for == static_cast<long long>(summary.total_arrivals),
+            "every arrival must be present in one current state or an exit count");
+    require(summary.completed_ed_encounters == summary.discharges + summary.admission_requests,
+            "every completed ED encounter must be a discharge or an admission request");
+    require(summary.ward_admissions ==
+                summary.current_inpatient + summary.inpatient_discharges,
+            "every ward admission must be current or have completed an inpatient stay");
+}
+
 }  // namespace
 
 int main() {
@@ -148,6 +177,7 @@ int main() {
         {"boarding without ward beds", test_zero_ward_beds_can_create_boarding},
         {"bounded resource utilisation", test_resource_utilisation_is_bounded},
         {"maximum ward capacity does not overflow", test_maximum_ward_capacity_does_not_overflow},
+        {"patient flow is conserved", test_patient_flow_is_conserved},
     };
 
     int failures = 0;
