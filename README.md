@@ -130,7 +130,7 @@ HECS is a local command-line program. Build it on the target operating system us
 cmake --install build --prefix ./install
 ```
 
-The GitHub Actions workflow builds and tests pushes and pull requests targeting `main`. No cloud deployment, external API, secret or paid service is required or configured.
+The GitHub Actions workflow builds and tests pushes and pull requests targeting `main` with both GCC and Clang on Ubuntu. No cloud deployment, external API, secret or paid service is required or configured.
 
 ## Troubleshooting
 

@@ -11,14 +11,21 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build and test (Ubuntu)
+    name: Build and test (${{ matrix.compiler }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Show compiler version
+        run: ${{ matrix.compiler }} --version
+
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHECS_BUILD_TESTS=ON
+        run: cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_BUILD_TYPE=Release -DHECS_BUILD_TESTS=ON
 
       - name: Build
         run: cmake --build build --config Release --parallel 2

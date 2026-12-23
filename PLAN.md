@@ -17,6 +17,7 @@
 - [x] Print the effective scenario assumptions in every run summary.
 - [x] Add timeline invariants and CLI tests for custom/invalid acuity configurations.
 - [x] Track inpatient discharges and test that every arrival is accounted for at the simulation horizon.
+- [x] Expand automated CI to build and test with GCC and Clang.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones
