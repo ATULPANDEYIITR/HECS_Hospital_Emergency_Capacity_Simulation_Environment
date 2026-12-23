@@ -11,7 +11,7 @@
 - [x] Configure a CI workflow for build, tests and a CLI smoke run.
 - [x] Document assumptions, limitations, setup, operation and deployment/build steps.
 - [ ] Verify a fresh Git clone using only the README instructions. A clean source-copy build passed, but a network clone failed because this execution environment could not resolve github.com.
-- [x] Confirm the GitHub Actions run for the documentation commit succeeded (run 51227599190). Recheck the progress-record commit after it triggers a new run.
+- [x] Confirm GitHub Actions succeeded for the documentation and final status commits (runs 51227599190 and 51227778872).
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones

@@ -14,8 +14,8 @@
 - Verified CLI help, deterministic seeded execution, CSV export, invalid numeric/option handling, and installation to a separate prefix.
 - Rebuilt and tested a clean source copy using only the README build/test instructions.
 - Reviewed the final source diff, passed git diff --check, and found no known credential patterns. Build output and generated CSV reports are excluded from Git.
-- Pushed implementation commit e2f56b914d8c4b20f81a6ffecb8e51a217f1c0c3, CI/configuration commit d1715b0a423a5dbe9fef89c0aa73de116fb6395a, and documentation commit a2e36125b5822fad485e59497a2caad806157eed to main using fast-forward updates.
-- GitHub Actions run 51227599190 for documentation commit a2e36125b5822fad485e59497a2caad806157eed completed successfully; checkout, configure, build, tests and CLI smoke steps all passed.
+- Pushed implementation commit e2f56b914d8c4b20f81a6ffecb8e51a217f1c0c3, CI/configuration commit d1715b0a423a5dbe9fef89c0aa73de116fb6395a, documentation commit a2e36125b5822fad485e59497a2caad806157eed, and verification-record commit 7153a8d4d8bcb17ce416ad941e317764fcccdb59 to main using fast-forward updates.
+- GitHub Actions run 51227599190 for documentation commit a2e36125b5822fad485e59497a2caad806157eed and run 51227778872 for verification-record commit 7153a8d4d8bcb17ce416ad941e317764fcccdb59 both completed successfully; checkout, configure, build, tests and CLI smoke steps all passed.
 
 ## Decisions
 
@@ -26,7 +26,6 @@
 
 ## Pending verification and constraints
 
-- Recheck CI after this progress-record update.
 - A true network git clone could not be completed: the local execution environment reported that it could not resolve github.com. A clean source copy was rebuilt and tested instead; GitHub Actions also completed a real checkout/build/test successfully.
 - The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.
 - HECS is a local command-line simulator, not a hosted web service; there is no live application URL or cloud deployment to report.
