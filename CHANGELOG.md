@@ -16,6 +16,10 @@ All notable changes to HECS are documented here.
 
 - Prevented a simulation step from spanning multiple hourly arrival-rate regimes.
 
+### Maintenance
+
+- Upgraded `actions/checkout` from v4 to v7 to use the current Node.js 24 action runtime and avoid the hosted-runner Node.js 20 deprecation warning.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

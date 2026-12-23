@@ -22,6 +22,7 @@
 - [x] Split simulation steps at hourly boundaries and export effective expected arrival rates.
 - [x] Add automated tests for arrival profile normalisation, periodicity, reproducibility, invalid values and expected-volume conservation.
 - [x] Preserve precision in exported effective arrival rates.
+- [x] Upgrade the GitHub Actions checkout step to the current Node.js 24-compatible major version.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones

@@ -22,6 +22,7 @@
 - Diurnal-arrivals commit 7d9da1a689b4ce359c36bb7d51ed792e7d2b4315 added flat/diurnal arrival profiles, hourly boundary-aware sampling, CSV effective-rate output and tests for normalisation, periodicity and determinism.
 - GitHub Actions runs 51230681476 and 51230787322 passed both GCC and Clang jobs with all 8 CTest targets passing on each compiler.
 - Added an end-to-end weighted-arrival-volume invariant and increased CSV effective-rate output precision to 12 significant digits.
+- Upgraded `actions/checkout` from v4 to v7 after GitHub Actions reported the v4 Node.js 20 deprecation warning; this upgrade is awaiting its CI matrix verification.
 
 ## Decisions
 
@@ -32,7 +33,7 @@
 
 ## Pending verification and constraints
 
-- Validate the expected-volume regression test and CSV precision update through the GCC/Clang CI matrix.
+- Verify the expected-volume regression, CSV precision update and checkout v7 workflow through the GCC/Clang CI matrix.
 
 - A true network git clone could not be completed: the local execution environment reported that it could not resolve github.com. A clean source copy was rebuilt and tested instead; GitHub Actions also completed a real checkout/build/test successfully.
 - The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.
