@@ -17,6 +17,7 @@
 - Pushed implementation commit e2f56b914d8c4b20f81a6ffecb8e51a217f1c0c3, CI/configuration commit d1715b0a423a5dbe9fef89c0aa73de116fb6395a, documentation commit a2e36125b5822fad485e59497a2caad806157eed, and verification-record commit 7153a8d4d8bcb17ce416ad941e317764fcccdb59 to main using fast-forward updates.
 - GitHub Actions run 51227599190 for documentation commit a2e36125b5822fad485e59497a2caad806157eed and run 51227778872 for verification-record commit 7153a8d4d8bcb17ce416ad941e317764fcccdb59 both completed successfully; checkout, configure, build, tests and CLI smoke steps all passed.
 - Refinement commit 202f383082b0f043014026e311db1b6b35efe016 fixed integer overflow in the inpatient capacity denominator, added a maximum-capacity regression test and timeline resource constraints, exposed acuity shares/admission probabilities as CLI options, and prints full run assumptions.
+- Patient-flow commit 5dd0b979e193b4255ccaa8a9025a56a970d606dd added inpatient discharge tracking and a conservation test that reconciles every arrival to a current patient state or a completed discharge.
 
 ## Decisions
 
@@ -27,7 +28,7 @@
 
 ## Pending verification and constraints
 
-- Validate refinement commit 202f383082b0f043014026e311db1b6b35efe016 through its GitHub Actions run after the documentation update.
+- Validate refinement commit 202f383082b0f043014026e311db1b6b35efe016 and patient-flow commit 5dd0b979e193b4255ccaa8a9025a56a970d606dd through GitHub Actions after the documentation update.
 
 - A true network git clone could not be completed: the local execution environment reported that it could not resolve github.com. A clean source copy was rebuilt and tested instead; GitHub Actions also completed a real checkout/build/test successfully.
 - The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.

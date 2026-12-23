@@ -9,6 +9,7 @@ All notable changes to HECS are documented here.
 - Command-line controls for critical, urgent and standard patient shares.
 - Command-line controls for acuity-specific inpatient admission probabilities.
 - Run summaries that print the scenario assumptions used for each simulation.
+- Separate inpatient discharge counts and patient-flow conservation checks.
 - Regression coverage for maximum supported inpatient capacity and horizon.
 - CLI tests for custom acuity configuration and invalid probability mixes.
 

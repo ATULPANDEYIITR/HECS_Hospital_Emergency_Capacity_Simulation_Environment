@@ -10,6 +10,8 @@ HECS is a C++17 command-line simulator for exploring how emergency department ar
 - Priority-based waiting queues and configurable ED bays, nurses, physicians and inpatient beds.
 - Acuity-dependent treatment duration, admission probability and inpatient stay assumptions.
 - ED boarding when ward beds are unavailable, with transfer when beds become available.
+- Separate emergency department and inpatient discharge counts.
+- Patient-flow accounting so arrivals reconcile to current states and completed exits.
 - Wait-time, throughput, occupancy and resource-utilisation metrics.
 - Optional CSV time-series export for further analysis.
 - Input validation, a dependency-free C++17 implementation and a CTest unit-test suite.

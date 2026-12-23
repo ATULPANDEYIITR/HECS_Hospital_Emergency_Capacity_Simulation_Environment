@@ -9,7 +9,7 @@ HECS is a discrete-time operational planning model for exploring how emergency a
 3. Waiting patients are selected by acuity priority, then arrival time. A critical patient requires two nurses; every treatment requires one physician and one emergency bay.
 4. Treatment duration is sampled from an acuity-specific range. At treatment completion, a patient is discharged or requests an inpatient admission according to acuity-specific probabilities.
 5. Patients admitted to a ward occupy an inpatient bed for a sampled stay. When no inpatient bed is available, the patient boards in the emergency department and continues to occupy an ED bay until transfer.
-6. Inpatient beds are released when the sampled stay ends. Boarding patients are transferred in acuity/arrival order when beds become available.
+6. Inpatient beds are released when the sampled stay ends. Each completed stay increments the inpatient discharge count. Boarding patients are transferred in acuity/arrival order when beds become available.
 
 ## Scenario parameters
 
@@ -19,7 +19,7 @@ The run summary prints arrival rate, ED/staff/ward capacity, acuity shares, admi
 
 ## Outputs
 
-The summary reports total arrivals, completed ED encounters, discharges, admission requests, ward admissions, end-of-horizon queues and occupancy, average and 95th-percentile waits for patients who started treatment, peak ED occupancy, and step-weighted resource utilisation. Average wait excludes patients who have not started treatment by the end of the simulation. The optional CSV records queue and resource occupancy at each simulation step.
+The summary reports total arrivals, completed ED encounters, ED discharges, inpatient discharges, admission requests, ward admissions, end-of-horizon queues and occupancy, average and 95th-percentile waits for patients who started treatment, peak ED occupancy, and step-weighted resource utilisation. Patient-flow counts reconcile arrivals to the current waiting, treatment, boarding and inpatient populations plus completed ED and inpatient discharges. Average wait excludes patients who have not started treatment by the end of the simulation. The optional CSV records queue and resource occupancy at each simulation step.
 
 Utilisation is accumulated by multiplying each step's observed occupancy by the duration of that step. Ward bed utilisation is reported as zero when the configured ward-bed capacity is zero. Patients still waiting, receiving treatment or boarding at the horizon remain in the corresponding end-of-horizon counts.
 
