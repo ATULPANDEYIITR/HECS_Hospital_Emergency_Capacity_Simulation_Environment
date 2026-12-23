@@ -1,8 +1,43 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(HECS_Hospital_Emergency_Capacity_Simulation_Environment)
+project(HECS_Hospital_Emergency_Capacity_Simulation_Environment
+    VERSION 1.0.0
+    DESCRIPTION "Operational hospital emergency capacity simulation"
+    LANGUAGES CXX
+)
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+option(HECS_BUILD_TESTS "Build the HECS test suite" ON)
 
-add_executable(main main.cpp)
+add_library(hecs_simulator src/simulator.cpp)
+target_include_directories(hecs_simulator PUBLIC include)
+target_compile_features(hecs_simulator PUBLIC cxx_std_17)
+
+add_executable(hecs_sim main.cpp)
+target_link_libraries(hecs_sim PRIVATE hecs_simulator)
+set_target_properties(hecs_sim PROPERTIES OUTPUT_NAME hecs_sim)
+
+if(MSVC)
+    target_compile_options(hecs_simulator PRIVATE /W4 /permissive-)
+    target_compile_options(hecs_sim PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(hecs_simulator PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    target_compile_options(hecs_sim PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+if(HECS_BUILD_TESTS)
+    enable_testing()
+    add_executable(hecs_tests tests/test_simulator.cpp)
+    target_link_libraries(hecs_tests PRIVATE hecs_simulator)
+    if(MSVC)
+        target_compile_options(hecs_tests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(hecs_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+    add_test(NAME hecs_unit_tests COMMAND hecs_tests)
+    add_test(NAME hecs_cli_help COMMAND hecs_sim --help)
+    add_test(NAME hecs_cli_smoke COMMAND hecs_sim --hours 2 --arrival-rate 4 --seed 42)
+    add_test(NAME hecs_cli_rejects_invalid_input COMMAND hecs_sim --arrival-rate -1)
+    set_tests_properties(hecs_cli_rejects_invalid_input PROPERTIES WILL_FAIL TRUE)
+endif()
+
+install(TARGETS hecs_sim RUNTIME DESTINATION bin)

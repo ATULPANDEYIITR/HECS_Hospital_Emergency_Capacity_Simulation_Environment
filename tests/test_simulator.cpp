@@ -1,0 +1,131 @@
+#include "hecs/simulator.hpp"
+
+#include <cmath>
+#include <exception>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+
+void require(bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+void test_default_configuration_is_valid() {
+    hecs::validate_config(hecs::SimulationConfig{});
+}
+
+void test_invalid_configuration_is_rejected() {
+    hecs::SimulationConfig config;
+    config.arrivals_per_hour = -1.0;
+    bool rejected = false;
+    try {
+        hecs::validate_config(config);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    require(rejected, "negative arrival rates must be rejected");
+
+    config = hecs::SimulationConfig{};
+    config.critical_probability = 0.5;
+    rejected = false;
+    try {
+        hecs::validate_config(config);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    require(rejected, "acuity probabilities that do not sum to one must be rejected");
+}
+
+void test_zero_arrivals_produce_empty_simulation() {
+    hecs::SimulationConfig config;
+    config.arrivals_per_hour = 0.0;
+    const auto result = hecs::run_simulation(config);
+    require(result.summary.total_arrivals == 0, "zero arrival rate must produce no arrivals");
+    require(result.summary.completed_ed_encounters == 0, "empty simulation must have no completions");
+    require(result.summary.current_waiting == 0, "empty simulation must have no waiting patients");
+    require(result.summary.ed_bay_utilization_pct == 0.0, "empty simulation must have zero ED utilisation");
+}
+
+void test_seed_makes_simulation_reproducible() {
+    hecs::SimulationConfig config;
+    config.seed = 2026;
+    const auto first = hecs::run_simulation(config);
+    const auto second = hecs::run_simulation(config);
+    require(first.summary.total_arrivals == second.summary.total_arrivals,
+            "same seed must reproduce arrivals");
+    require(first.summary.completed_ed_encounters == second.summary.completed_ed_encounters,
+            "same seed must reproduce completions");
+    require(std::abs(first.summary.average_wait_minutes - second.summary.average_wait_minutes) < 1e-9,
+            "same seed must reproduce wait metrics");
+    require(first.timeline.size() == second.timeline.size(), "same seed must reproduce the timeline length");
+}
+
+void test_zero_ward_beds_can_create_boarding() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 48;
+    config.arrivals_per_hour = 40.0;
+    config.ed_bays = 8;
+    config.nurses = 12;
+    config.physicians = 8;
+    config.inpatient_beds = 0;
+    config.critical_probability = 1.0;
+    config.urgent_probability = 0.0;
+    config.standard_probability = 0.0;
+    config.critical_admission_probability = 1.0;
+    config.urgent_admission_probability = 1.0;
+    config.standard_admission_probability = 1.0;
+    const auto result = hecs::run_simulation(config);
+    require(result.summary.admission_requests > 0, "critical patients should generate admission requests");
+    require(result.summary.current_boarding > 0, "no ward beds should leave patients boarding in the ED");
+    require(result.summary.peak_ed_occupancy <= config.ed_bays, "ED occupancy must not exceed bay capacity");
+}
+
+void test_resource_utilisation_is_bounded() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 72;
+    config.arrivals_per_hour = 25.0;
+    const auto result = hecs::run_simulation(config);
+    const auto& summary = result.summary;
+    require(summary.ed_bay_utilization_pct >= 0.0 && summary.ed_bay_utilization_pct <= 100.0,
+            "ED utilisation must remain in [0, 100]");
+    require(summary.nurse_utilization_pct >= 0.0 && summary.nurse_utilization_pct <= 100.0,
+            "nurse utilisation must remain in [0, 100]");
+    require(summary.physician_utilization_pct >= 0.0 && summary.physician_utilization_pct <= 100.0,
+            "physician utilisation must remain in [0, 100]");
+    require(summary.inpatient_bed_utilization_pct >= 0.0 && summary.inpatient_bed_utilization_pct <= 100.0,
+            "ward utilisation must remain in [0, 100]");
+}
+
+}  // namespace
+
+int main() {
+    const struct TestCase {
+        const char* name;
+        void (*run)();
+    } tests[] = {
+        {"default configuration", test_default_configuration_is_valid},
+        {"invalid configuration", test_invalid_configuration_is_rejected},
+        {"zero arrivals", test_zero_arrivals_produce_empty_simulation},
+        {"reproducible seed", test_seed_makes_simulation_reproducible},
+        {"boarding without ward beds", test_zero_ward_beds_can_create_boarding},
+        {"bounded resource utilisation", test_resource_utilisation_is_bounded},
+    };
+
+    int failures = 0;
+    for (const auto& test : tests) {
+        try {
+            test.run();
+            std::cout << "[PASS] " << test.name << '\n';
+        } catch (const std::exception& error) {
+            ++failures;
+            std::cerr << "[FAIL] " << test.name << ": " << error.what() << '\n';
+        }
+    }
+    std::cout << (sizeof(tests) / sizeof(tests[0]) - static_cast<std::size_t>(failures))
+              << '/' << sizeof(tests) / sizeof(tests[0]) << " tests passed\n";
+    return failures == 0 ? 0 : 1;
+}
