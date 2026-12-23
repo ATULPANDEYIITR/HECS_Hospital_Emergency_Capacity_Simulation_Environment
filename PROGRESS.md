@@ -26,6 +26,13 @@
 - Upgraded `actions/checkout` from v4 to v7 to use the Node.js 24 runtime.
 - GitHub Actions run 51231149425 passed after the checkout v7 upgrade; both compiler jobs passed all 8 CTest targets and CLI smoke tests. The Node.js 20 deprecation warning no longer appeared.
 
+- Added the Monte Carlo simulation API and `--replications` CLI option. Each replication uses a consecutive 32-bit seed; the report includes means, sample standard deviations and approximate two-sided 95% Student-t intervals for 13 operational metrics.
+- Added a separate `--summary-csv` export with replication count and first/last seed provenance. The time-series `--csv` remains the first replication only when Monte Carlo mode is active.
+- Added regression coverage for Monte Carlo repeatability, seed wraparound, confidence-interval bounds, invalid replication counts and summary-CSV structure/provenance.
+- GitHub Actions run 51233418291 passed the Monte Carlo implementation on GCC and Clang with all 10 CTest targets.
+- GitHub Actions run 51233915793 passed the corrected summary-CSV test on GCC and Clang with all 12 CTest targets.
+- Final Monte Carlo/CSV provenance commit cdcc7e6b554ae1092ce82671621de08240c43a97 passed GitHub Actions run 51234316563 on GCC and Clang; both jobs passed all 12 CTest targets and the CLI smoke test.
+
 ## Decisions
 
 - Retained C++17 and CMake as the supported runtime/build path.
