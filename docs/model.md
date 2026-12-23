@@ -33,13 +33,13 @@ For each replication, HECS records selected run-level metrics. It reports their 
 
 The Student-t critical value uses tabulated values through 30 degrees of freedom and a Cornish-Fisher approximation for larger samples. These are approximate intervals, not guarantees. Small samples, strongly skewed metrics, metrics with many zero values, and model assumptions that do not reflect local conditions can make the interval misleading. Increasing the number of replications can reduce Monte Carlo error, but it cannot correct inaccurate arrival, acuity, treatment-time, admission or length-of-stay assumptions.
 
-The Monte Carlo API accepts 2-1000 replications. Seed addition uses unsigned 32-bit arithmetic, so wraparound at the maximum seed is defined and reproducible. When \`--csv\` is supplied with multiple replications, the file contains only the first replication's time series. It must not be interpreted as a pooled or average timeline.
+The Monte Carlo API accepts 2-1000 replications. Seed addition uses unsigned 32-bit arithmetic, so wraparound at the maximum seed is defined and reproducible. The optional \`--summary-csv PATH\` writes one row per estimated metric with the mean, sample standard deviation and interval bounds. It requires at least two replications. When \`--csv\` is supplied with multiple replications, the file contains only the first replication's time series. It must not be interpreted as a pooled or average timeline.
 
 ## Outputs
 
 The single-run summary reports total arrivals, completed ED encounters, ED discharges, inpatient discharges, admission requests, ward admissions, end-of-horizon queues and occupancy, average and 95th-percentile waits for patients who started treatment, peak ED occupancy, and step-weighted resource utilisation. Patient-flow counts reconcile arrivals to the current waiting, treatment, boarding and inpatient populations plus completed ED and inpatient discharges. Average wait excludes patients who have not started treatment by the end of the simulation. The optional CSV records queue and resource occupancy at each simulation step.
 
-The Monte Carlo summary reports means, sample standard deviations and approximate 95% t intervals for arrivals, completed ED encounters, admission requests, ward admissions, patients waiting and boarding at the horizon, average and 95th-percentile wait, peak ED occupancy and resource utilisation.
+The Monte Carlo summary reports means, sample standard deviations and approximate 95% t intervals for arrivals, completed ED encounters, admission requests, ward admissions, patients waiting and boarding at the horizon, average and 95th-percentile wait, peak ED occupancy and resource utilisation. The summary can be exported independently of the first-replication timeline as a machine-readable CSV file.
 
 Utilisation is accumulated by multiplying each step's observed occupancy by the duration of that step. Ward bed utilisation is reported as zero when the configured ward-bed capacity is zero. Patients still waiting, receiving treatment or boarding at the horizon remain in the corresponding end-of-horizon counts.
 

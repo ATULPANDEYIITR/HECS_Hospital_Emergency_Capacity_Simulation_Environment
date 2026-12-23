@@ -26,6 +26,7 @@
 - [x] Add repeatable Monte Carlo replications with independent seeds and summary statistics.
 - [x] Report sample standard deviations and approximate 95% Student-t intervals for run-level metrics.
 - [x] Test Monte Carlo reproducibility, seed wraparound, interval bounds and invalid replication counts.
+- [x] Export Monte Carlo estimates separately from the first replication time series and validate the CSV structure in CTest.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones

@@ -9,6 +9,7 @@ All notable changes to HECS are documented here.
 - Repeatable Monte Carlo runs with consecutive 32-bit seeds and explicit replication limits.
 - Run-level means, sample standard deviations and approximate two-sided 95% Student-t intervals for operational metrics.
 - Regression tests for seed reproducibility, seed wraparound, interval bounds and invalid replication counts.
+- Separate Monte Carlo summary CSV export with a CMake script that validates its header and metric rows.
 - CLI Monte Carlo smoke test and invalid replication-count test.
 
 ### Changed

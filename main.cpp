@@ -82,6 +82,7 @@ void print_help(std::ostream& output) {
            << "  --seed N            First reproducible random seed (default 42)\n"
            << "  --replications N    Independent runs (1-1000; default 1; use 2+ for Monte Carlo)\n"
            << "  --csv PATH          Write one run's time series to PATH\n"
+           << "  --summary-csv PATH  Write Monte Carlo metric estimates to PATH (requires 2+ replications)\n"
            << "  --help              Show this help text\n\n"
            << "The model is for operational planning and education, not clinical decisions.\n";
 }
@@ -89,6 +90,7 @@ void print_help(std::ostream& output) {
 struct CommandLineOptions {
     hecs::SimulationConfig config;
     std::string csv_path;
+    std::string summary_csv_path;
     int replications{1};
 };
 
@@ -147,12 +149,20 @@ CommandLineOptions parse_arguments(int argc, char* argv[]) {
             if (options.csv_path.empty()) {
                 throw std::invalid_argument("--csv path must not be empty.");
             }
+        } else if (option == "--summary-csv") {
+            options.summary_csv_path = value;
+            if (options.summary_csv_path.empty()) {
+                throw std::invalid_argument("--summary-csv path must not be empty.");
+            }
         } else {
             throw std::invalid_argument("Unknown option: " + option + ". Use --help for usage.");
         }
     }
     if (options.replications < 1 || options.replications > 1000) {
         throw std::invalid_argument("--replications must be between 1 and 1000.");
+    }
+    if (!options.summary_csv_path.empty() && options.replications < 2) {
+        throw std::invalid_argument("--summary-csv requires --replications between 2 and 1000.");
     }
     hecs::validate_config(options.config);
     return options;
@@ -173,6 +183,36 @@ void write_csv(const std::string& path, const hecs::SimulationResult& result) {
     }
     if (!output) {
         throw std::runtime_error("Failed while writing CSV output file: " + path);
+    }
+}
+
+void write_monte_carlo_csv(const std::string& path, const hecs::MonteCarloSummary& summary) {
+    std::ofstream output(path);
+    if (!output) {
+        throw std::runtime_error("Could not open Monte Carlo CSV output file: " + path);
+    }
+    output << std::setprecision(17);
+    output << "metric,mean,standard_deviation,confidence_interval_95_lower,confidence_interval_95_upper\n";
+    const auto write_row = [&output](const char* metric, const hecs::MetricEstimate& estimate) {
+        output << metric << ',' << estimate.mean << ',' << estimate.standard_deviation << ','
+               << estimate.confidence_interval_95_lower << ','
+               << estimate.confidence_interval_95_upper << '\n';
+    };
+    write_row("Total arrivals", summary.total_arrivals);
+    write_row("Completed ED encounters", summary.completed_ed_encounters);
+    write_row("Admission requests", summary.admission_requests);
+    write_row("Ward admissions", summary.ward_admissions);
+    write_row("Waiting at horizon", summary.current_waiting);
+    write_row("Boarding at horizon", summary.current_boarding);
+    write_row("Average wait", summary.average_wait_minutes);
+    write_row("95th percentile wait", summary.p95_wait_minutes);
+    write_row("Peak ED occupancy", summary.peak_ed_occupancy);
+    write_row("ED bay utilisation", summary.ed_bay_utilization_pct);
+    write_row("Nurse utilisation", summary.nurse_utilization_pct);
+    write_row("Physician utilisation", summary.physician_utilization_pct);
+    write_row("Ward bed utilisation", summary.inpatient_bed_utilization_pct);
+    if (!output) {
+        throw std::runtime_error("Failed while writing Monte Carlo CSV output file: " + path);
     }
 }
 
@@ -267,6 +307,10 @@ int main(int argc, char* argv[]) {
             const hecs::MonteCarloSummary summary =
                 hecs::run_monte_carlo(options.config, options.replications);
             print_monte_carlo_summary(options.config, summary);
+            if (!options.summary_csv_path.empty()) {
+                write_monte_carlo_csv(options.summary_csv_path, summary);
+                std::cout << "Monte Carlo summary CSV:  " << options.summary_csv_path << '\n';
+            }
             if (!options.csv_path.empty()) {
                 const hecs::SimulationResult first_run = hecs::run_simulation(options.config);
                 write_csv(options.csv_path, first_run);

@@ -62,6 +62,16 @@ if(HECS_BUILD_TESTS)
     )
     add_test(NAME hecs_cli_rejects_zero_replications COMMAND hecs_sim --replications 0)
     set_tests_properties(hecs_cli_rejects_zero_replications PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME hecs_cli_monte_carlo_summary_csv
+        COMMAND ${CMAKE_COMMAND}
+            -DHECS_EXECUTABLE=$<TARGET_FILE:hecs_sim>
+            -DHECS_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/hecs-monte-carlo-summary-test.csv
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_monte_carlo_csv.cmake
+    )
+    add_test(NAME hecs_cli_rejects_summary_csv_without_replications
+        COMMAND hecs_sim --summary-csv ${CMAKE_CURRENT_BINARY_DIR}/invalid-monte-carlo-summary.csv
+    )
+    set_tests_properties(hecs_cli_rejects_summary_csv_without_replications PROPERTIES WILL_FAIL TRUE)
 endif()
 
 install(TARGETS hecs_sim RUNTIME DESTINATION bin)

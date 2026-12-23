@@ -64,7 +64,7 @@ Run 100 independent simulations and estimate the distribution of key operational
 
 \`\`\`bash
 ./build/hecs_sim --hours 48 --arrival-rate 12 --arrival-profile diurnal \\
-  --replications 100 --seed 2026
+  --replications 100 --seed 2026 --summary-csv monte-carlo-summary.csv
 \`\`\`
 
 Export time-series data for a single run:
@@ -73,7 +73,7 @@ Export time-series data for a single run:
 ./build/hecs_sim --hours 24 --arrival-rate 10 --seed 42 --csv results.csv
 \`\`\`
 
-When \`--replications\` is greater than one, a requested CSV contains only the first replication's timeline. The Monte Carlo summary is calculated across all replications; the CSV is not a pooled time series.
+When \`--replications\` is greater than one, \`--csv\` contains only the first replication's timeline. Use \`--summary-csv\` to export aggregate Monte Carlo estimates as rows with the mean, sample standard deviation and lower/upper 95% interval. The summary CSV requires at least two replications. The time-series CSV is not a pooled or average timeline.
 
 See every supported option:
 
@@ -102,6 +102,7 @@ See every supported option:
 | \`--seed\` | 0-4294967295 | 42 | First random seed in a run or replication sequence |
 | \`--replications\` | 1-1000 | 1 | Number of independent runs; 2-1000 enables Monte Carlo statistics |
 | \`--csv PATH\` | non-empty path | none | Write one run's time series to a CSV file |
+| \`--summary-csv PATH\` | non-empty path | none | Write Monte Carlo metric estimates; requires 2+ replications |
 | \`--help\` | n/a | n/a | Print usage |
 
 The three acuity shares must each be between 0 and 1 and must sum to 1.0. Each admission probability must be between 0 and 1. All six values are model assumptions, not clinical estimates. The run summary prints the effective values used for the scenario.
@@ -118,7 +119,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 \`\`\`
 
-The tests cover configuration validation, zero arrivals, seeded repeatability, boarding with no ward beds, resource utilisation bounds, capacity overflow, patient-flow conservation, flat and diurnal arrival profiles, daily normalisation, Monte Carlo seed sequencing and reproducible uncertainty estimates. CLI help, end-to-end single-run and Monte Carlo smoke tests, and invalid-input handling are also registered with CTest.
+The tests cover configuration validation, zero arrivals, seeded repeatability, boarding with no ward beds, resource utilisation bounds, capacity overflow, patient-flow conservation, flat and diurnal arrival profiles, daily normalisation, Monte Carlo seed sequencing and reproducible uncertainty estimates. CLI help, end-to-end single-run and Monte Carlo smoke tests, summary-CSV content validation, and invalid-input handling are also registered with CTest.
 
 ## Configuration
 
@@ -134,6 +135,7 @@ src/simulator.cpp           Discrete-time simulation engine
 src/monte_carlo.cpp         Independent replications and interval estimates
 main.cpp                    Command-line parsing, reporting and CSV export
 tests/test_simulator.cpp    Dependency-free unit tests
+tests/check_monte_carlo_csv.cmake  Monte Carlo CSV content check
 docs/model.md               Model flow, outputs and limitations
 .github/workflows/ci.yml    Automated build, tests and CLI smoke test
 \`\`\`
