@@ -1,21 +1,25 @@
-# Operating system
+# Operating system and editor files
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
 
-# Logs
+# Logs and temporary output
 *.log
+*.tmp
 
-# Environment files
+# Environment files (keep the safe template)
 .env
 .env.*
+!.env.example
 
-# C/C++
-build/
-cmake-build-*/
+# CMake and compiled output
+/build/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
 *.o
 *.obj
 *.exe
@@ -24,8 +28,5 @@ cmake-build-*/
 *.a
 *.out
 
-# CMake
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
+# Generated simulation reports
+*.csv
