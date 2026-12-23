@@ -4,18 +4,26 @@ HECS is a discrete-time operational planning model for exploring how emergency a
 
 ## Patient flow
 
-1. Arrivals are sampled from a Poisson distribution using the configured expected arrival rate and time-step duration.
+1. Arrivals are sampled from a Poisson distribution using the configured expected arrival rate, selected arrival-profile multiplier and time-step duration.
 2. Each arrival is assigned critical, urgent or standard acuity using configurable probabilities in the simulator configuration.
 3. Waiting patients are selected by acuity priority, then arrival time. A critical patient requires two nurses; every treatment requires one physician and one emergency bay.
 4. Treatment duration is sampled from an acuity-specific range. At treatment completion, a patient is discharged or requests an inpatient admission according to acuity-specific probabilities.
 5. Patients admitted to a ward occupy an inpatient bed for a sampled stay. When no inpatient bed is available, the patient boards in the emergency department and continues to occupy an ED bay until transfer.
 6. Inpatient beds are released when the sampled stay ends. Each completed stay increments the inpatient discharge count. Boarding patients are transferred in acuity/arrival order when beds become available.
 
+## Arrival profiles
+
+The default `flat` profile applies the configured average arrival rate uniformly through the simulated day. The optional `diurnal` profile applies a synthetic hourly curve with lower overnight demand and higher late-afternoon/evening demand. The 24 hourly weights are normalised so their arithmetic mean is exactly 1.0; the expected total arrivals across a complete day therefore remain equal to the configured average arrival rate multiplied by 24 hours.
+
+The simulation splits time steps at hour boundaries before sampling arrivals. This prevents a single Poisson interval from spanning two different hourly arrival rates, including when the configured step size does not divide 60 evenly. The CSV records the effective expected arrivals per hour at each time point.
+
+The built-in shape is an illustrative assumption only. It is not based on a specific hospital, region or published dataset. Replace it with a locally calibrated pattern before using HECS for real operational planning.
+
 ## Scenario parameters
 
 The command line can configure the patient acuity mix with `--critical-share`, `--urgent-share` and `--standard-share`. Each value must be between 0 and 1, and the three values must sum to 1.0. Admission decisions after treatment can be configured with `--critical-admission-probability`, `--urgent-admission-probability` and `--standard-admission-probability`, each between 0 and 1.
 
-The run summary prints arrival rate, ED/staff/ward capacity, acuity shares, admission probabilities and random seed so exported results can be interpreted alongside the scenario assumptions. The treatment-duration and inpatient-stay ranges remain fixed illustrative assumptions in the source code.
+The run summary prints average arrival rate, selected arrival profile, ED/staff/ward capacity, acuity shares, admission probabilities and random seed so exported results can be interpreted alongside the scenario assumptions. The treatment-duration and inpatient-stay ranges remain fixed illustrative assumptions in the source code.
 
 ## Outputs
 
@@ -27,8 +35,8 @@ Utilisation is accumulated by multiplying each step's observed occupancy by the 
 
 - This model is illustrative and is not clinically validated.
 - It does not represent clinical outcomes, diagnostic decisions, treatment effectiveness, mortality, safety events, staffing skill mix, real shift schedules, or detailed ward specialties.
-- Acuity, admission probability, treatment duration and inpatient length-of-stay distributions are simplified assumptions, not empirically fitted values.
-- The model advances in fixed time steps. Treatment completions and inpatient discharges are applied at the first step boundary at or after their sampled end time. Smaller steps improve time resolution but increase the number of simulation iterations.
+- Acuity, admission probability, treatment duration, inpatient length-of-stay distributions and the built-in diurnal arrival curve are simplified assumptions, not empirically fitted values.
+- The model advances in fixed time steps. Treatment completions and inpatient discharges are applied at the first step boundary at or after their sampled end time. Smaller steps improve time resolution but increase the number of simulation iterations. Steps are shortened where needed to end at the next arrival-profile hour boundary.
 - Average waiting time is calculated only for patients who entered treatment during the horizon; people still waiting at the end are reported separately and are not included in that average.
 - Patients who have started treatment but whose treatment end time is beyond the horizon remain in treatment at the end of the run.
 - The results should not be used for patient-level triage, diagnosis, treatment, staffing mandates or investment decisions without local validation and expert review.

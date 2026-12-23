@@ -18,6 +18,9 @@
 - [x] Add timeline invariants and CLI tests for custom/invalid acuity configurations.
 - [x] Track inpatient discharges and test that every arrival is accounted for at the simulation horizon.
 - [x] Expand automated CI to build and test with GCC and Clang.
+- [x] Add flat and synthetic diurnal arrival profiles with a normalised 24-hour average.
+- [x] Split simulation steps at hourly boundaries and export effective expected arrival rates.
+- [x] Add automated tests for arrival profile normalisation, periodicity, reproducibility and invalid values.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones
@@ -35,4 +38,5 @@
 - A fixed time-step model is used so users can inspect operational trends as a CSV time series.
 - Emergency bay occupancy includes active treatment and patients boarding while waiting for an inpatient bed.
 - Critical patients receive queue priority and require two nurses; every active treatment uses one physician.
+- The built-in diurnal arrival curve is synthetic and must be calibrated against approved local aggregate data before operational use.
 - The model is illustrative. It does not estimate clinical outcomes, replace local operational data, or provide patient-level care recommendations.

@@ -7,6 +7,7 @@ HECS is a C++17 command-line simulator for exploring how emergency department ar
 ## Features
 
 - Seeded Poisson arrival simulation with critical, urgent and standard acuity groups.
+- Flat or hourly diurnal arrival patterns with a normalised 24-hour average demand.
 - Priority-based waiting queues and configurable ED bays, nurses, physicians and inpatient beds.
 - Acuity-dependent treatment duration, admission probability and inpatient stay assumptions.
 - ED boarding when ward beds are unavailable, with transfer when beds become available.
@@ -58,7 +59,13 @@ Set a different patient mix and admission assumptions for a scenario:
   --standard-admission-probability 0.10 --seed 2026
 ```
 
-Export time-series data:
+Use a diurnal arrival pattern and export the effective hourly demand profile:
+
+```bash
+./build/hecs_sim --hours 48 --arrival-rate 10 --arrival-profile diurnal --seed 42 --csv diurnal-results.csv
+```
+
+Export time-series data for the default flat profile:
 
 ```bash
 ./build/hecs_sim --hours 24 --arrival-rate 10 --seed 42 --csv results.csv
@@ -76,7 +83,8 @@ See every supported option:
 |---|---:|---:|---|
 | `--hours` | 1-720 | 24 | Simulation horizon in hours |
 | `--step-minutes` | 1-60 | 5 | Time-step duration in minutes |
-| `--arrival-rate` | 0-10000 | 8 | Expected patient arrivals per hour |
+| `--arrival-rate` | 0-10000 | 8 | Average expected patient arrivals per hour |
+| `--arrival-profile` | flat / diurnal | flat | Constant or illustrative hourly arrival pattern |
 | `--ed-bays` | 1-10000 | 12 | Emergency treatment bays |
 | `--nurses` | 1-10000 | 8 | Available nurses |
 | `--physicians` | 1-10000 | 4 | Available physicians |
@@ -93,7 +101,7 @@ See every supported option:
 
 The three acuity shares must each be between 0 and 1 and must sum to 1.0. Each admission probability must be between 0 and 1. All six values are model assumptions, not clinical estimates. The run summary prints the effective values used for the scenario.
 
-The `--csv` output includes simulation minute, waiting patients, patients in treatment, boarding patients, inpatients, ED bays occupied, nurses in use and physicians in use. Generated CSV files are ignored by Git by default.
+The `--csv` output includes simulation minute, effective expected arrivals per hour, waiting patients, patients in treatment, boarding patients, inpatients, ED bays occupied, nurses in use and physicians in use. The diurnal pattern redistributes arrivals across the day but is normalised to preserve the configured average daily arrival count. Generated CSV files are ignored by Git by default.
 
 ## Test
 
@@ -103,13 +111,13 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The tests cover default and invalid configuration, zero arrivals, seeded repeatability, boarding with no ward beds, and resource utilisation bounds. CLI help, an end-to-end simulation smoke run and invalid-input handling are also registered with CTest.
+The tests cover default and invalid configuration, zero arrivals, seeded repeatability, boarding with no ward beds, resource utilisation bounds, capacity overflow, patient-flow conservation, flat and diurnal arrival profiles, daily normalisation and profile periodicity. CLI help, end-to-end simulation smoke runs and invalid-input handling are also registered with CTest.
 
 ## Configuration
 
 All supported scenario settings are command-line arguments. HECS does not read environment variables and does not require a `.env` file. `.env.example` is retained as a clear configuration note for deployment tooling.
 
-The acuity mix and admission probabilities can be set from the command line. Treatment-duration ranges and inpatient-stay assumptions are fixed in the simulator implementation. These values are illustrative and are not validated hospital benchmarks.
+The acuity mix, admission probabilities and arrival profile can be set from the command line. The built-in diurnal curve is a synthetic illustrative pattern, not an empirical hospital arrival curve. Treatment-duration ranges and inpatient-stay assumptions are fixed in the simulator implementation. These values are not validated hospital benchmarks.
 
 ## Architecture
 

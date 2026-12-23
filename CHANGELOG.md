@@ -2,6 +2,19 @@
 
 All notable changes to HECS are documented here.
 
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- Flat and normalised diurnal hourly patient arrival profiles.
+- Hour-boundary-aware Poisson sampling, even when the configured simulation step does not divide an hour.
+- Effective expected arrival rate in each simulation timeline row and CSV export.
+- Tests for flat-profile constancy, daily normalisation, 24-hour periodicity, deterministic runs and invalid profile inputs.
+
+### Fixed
+
+- Prevented a simulation step from spanning multiple hourly arrival-rate regimes.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

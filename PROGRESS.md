@@ -18,6 +18,8 @@
 - GitHub Actions run 51227599190 for documentation commit a2e36125b5822fad485e59497a2caad806157eed and run 51227778872 for verification-record commit 7153a8d4d8bcb17ce416ad941e317764fcccdb59 both completed successfully; checkout, configure, build, tests and CLI smoke steps all passed.
 - Refinement commit 202f383082b0f043014026e311db1b6b35efe016 fixed integer overflow in the inpatient capacity denominator, added a maximum-capacity regression test and timeline resource constraints, exposed acuity shares/admission probabilities as CLI options, and prints full run assumptions.
 - Patient-flow commit 5dd0b979e193b4255ccaa8a9025a56a970d606dd added inpatient discharge tracking and a conservation test that reconciles every arrival to a current patient state or a completed discharge.
+- GCC and Clang matrix run 51229100677 passed both jobs, including build, all CTest targets and CLI smoke test.
+- Diurnal-arrivals commit 7d9da1a689b4ce359c36bb7d51ed792e7d2b4315 added flat/diurnal arrival profiles, hourly boundary-aware sampling, CSV effective-rate output and tests for normalisation, periodicity and determinism.
 
 ## Decisions
 
@@ -28,7 +30,7 @@
 
 ## Pending verification and constraints
 
-- Validate refinement commit 202f383082b0f043014026e311db1b6b35efe016 and patient-flow commit 5dd0b979e193b4255ccaa8a9025a56a970d606dd through GitHub Actions after the documentation update.
+- Validate diurnal-arrivals commit 7d9da1a689b4ce359c36bb7d51ed792e7d2b4315 and its documentation commit through the GCC/Clang CI matrix.
 
 - A true network git clone could not be completed: the local execution environment reported that it could not resolve github.com. A clean source copy was rebuilt and tested instead; GitHub Actions also completed a real checkout/build/test successfully.
 - The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.
