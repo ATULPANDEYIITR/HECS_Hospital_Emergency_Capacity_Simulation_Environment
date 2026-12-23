@@ -38,6 +38,18 @@ if(HECS_BUILD_TESTS)
     add_test(NAME hecs_cli_smoke COMMAND hecs_sim --hours 2 --arrival-rate 4 --seed 42)
     add_test(NAME hecs_cli_rejects_invalid_input COMMAND hecs_sim --arrival-rate -1)
     set_tests_properties(hecs_cli_rejects_invalid_input PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME hecs_cli_custom_acuity COMMAND hecs_sim
+        --hours 2 --arrival-rate 3
+        --critical-share 0.5 --urgent-share 0.3 --standard-share 0.2
+        --critical-admission-probability 0.9
+        --urgent-admission-probability 0.5
+        --standard-admission-probability 0.1
+        --seed 7
+    )
+    add_test(NAME hecs_cli_rejects_invalid_acuity_mix COMMAND hecs_sim
+        --critical-share 0.5 --urgent-share 0.5 --standard-share 0.5
+    )
+    set_tests_properties(hecs_cli_rejects_invalid_acuity_mix PROPERTIES WILL_FAIL TRUE)
 endif()
 
 install(TARGETS hecs_sim RUNTIME DESTINATION bin)

@@ -61,6 +61,13 @@ void print_help(std::ostream& output) {
            << "  --nurses N          Available nurses (1-10000; default 8)\n"
            << "  --physicians N      Available physicians (1-10000; default 4)\n"
            << "  --ward-beds N       Inpatient beds (0-100000; default 30)\n"
+           << "  --critical-share N  Critical patient share (0-1; default 0.10)\n"
+           << "  --urgent-share N    Urgent patient share (0-1; default 0.30)\n"
+           << "  --standard-share N  Standard patient share (0-1; default 0.60)\n"
+           << "  --critical-admission-probability N  Critical admission probability (0-1; default 0.75)\n"
+           << "  --urgent-admission-probability N    Urgent admission probability (0-1; default 0.35)\n"
+           << "  --standard-admission-probability N  Standard admission probability (0-1; default 0.10)\n"
+           << "  Acuity shares must sum to 1.0.\n"
            << "  --seed N            Reproducible random seed (default 42)\n"
            << "  --csv PATH          Write the simulation time series to PATH\n"
            << "  --help              Show this help text\n\n"
@@ -98,6 +105,18 @@ CommandLineOptions parse_arguments(int argc, char* argv[]) {
             options.config.physicians = parse_integer(value, option);
         } else if (option == "--ward-beds") {
             options.config.inpatient_beds = parse_integer(value, option);
+        } else if (option == "--critical-share") {
+            options.config.critical_probability = parse_number(value, option);
+        } else if (option == "--urgent-share") {
+            options.config.urgent_probability = parse_number(value, option);
+        } else if (option == "--standard-share") {
+            options.config.standard_probability = parse_number(value, option);
+        } else if (option == "--critical-admission-probability") {
+            options.config.critical_admission_probability = parse_number(value, option);
+        } else if (option == "--urgent-admission-probability") {
+            options.config.urgent_admission_probability = parse_number(value, option);
+        } else if (option == "--standard-admission-probability") {
+            options.config.standard_admission_probability = parse_number(value, option);
         } else if (option == "--seed") {
             options.config.seed = parse_seed(value);
         } else if (option == "--csv") {
@@ -134,6 +153,16 @@ void print_summary(const hecs::SimulationConfig& config, const hecs::SimulationS
               << "HECS simulation completed\n"
               << "-------------------------\n"
               << "Horizon:                 " << config.horizon_hours << " hours\n"
+              << "Arrival rate:            " << config.arrivals_per_hour << " patients/hour\n"
+              << "ED bays / nurses / MDs:  " << config.ed_bays << " / " << config.nurses
+              << " / " << config.physicians << "\n"
+              << "Inpatient beds:          " << config.inpatient_beds << "\n"
+              << "Acuity shares (C/U/S):   " << config.critical_probability * 100.0 << "% / "
+              << config.urgent_probability * 100.0 << "% / "
+              << config.standard_probability * 100.0 << "%\n"
+              << "Admission probabilities: " << config.critical_admission_probability * 100.0 << "% / "
+              << config.urgent_admission_probability * 100.0 << "% / "
+              << config.standard_admission_probability * 100.0 << "%\n"
               << "Random seed:             " << config.seed << "\n"
               << "Total arrivals:          " << summary.total_arrivals << "\n"
               << "Completed ED encounters:" << ' ' << summary.completed_ed_encounters << "\n"

@@ -98,6 +98,40 @@ void test_resource_utilisation_is_bounded() {
             "physician utilisation must remain in [0, 100]");
     require(summary.inpatient_bed_utilization_pct >= 0.0 && summary.inpatient_bed_utilization_pct <= 100.0,
             "ward utilisation must remain in [0, 100]");
+
+    for (const auto& point : result.timeline) {
+        require(point.ed_occupied <= config.ed_bays, "ED occupancy must not exceed bay capacity");
+        require(point.nurses_in_use <= config.nurses, "nurse usage must not exceed available staff");
+        require(point.physicians_in_use <= config.physicians,
+                "physician usage must not exceed available staff");
+        require(point.inpatient <= config.inpatient_beds, "inpatient census must not exceed bed capacity");
+    }
+}
+
+void test_maximum_ward_capacity_does_not_overflow() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 720;
+    config.arrivals_per_hour = 2.0;
+    config.ed_bays = 16;
+    config.nurses = 32;
+    config.physicians = 16;
+    config.inpatient_beds = 100000;
+    config.seed = 1234;
+    config.critical_probability = 1.0;
+    config.urgent_probability = 0.0;
+    config.standard_probability = 0.0;
+    config.critical_admission_probability = 1.0;
+    config.urgent_admission_probability = 1.0;
+    config.standard_admission_probability = 1.0;
+
+    const auto result = hecs::run_simulation(config);
+    require(result.summary.admission_requests > 0, "boundary scenario must include admission requests");
+    require(result.summary.ward_admissions > 0, "boundary scenario must include ward admissions");
+    require(std::isfinite(result.summary.inpatient_bed_utilization_pct),
+            "ward utilisation must remain finite at maximum capacity and horizon");
+    require(result.summary.inpatient_bed_utilization_pct > 0.0 &&
+                result.summary.inpatient_bed_utilization_pct <= 100.0,
+            "ward utilisation must be positive and bounded for occupied high-capacity wards");
 }
 
 }  // namespace
@@ -113,6 +147,7 @@ int main() {
         {"reproducible seed", test_seed_makes_simulation_reproducible},
         {"boarding without ward beds", test_zero_ward_beds_can_create_boarding},
         {"bounded resource utilisation", test_resource_utilisation_is_bounded},
+        {"maximum ward capacity does not overflow", test_maximum_ward_capacity_does_not_overflow},
     };
 
     int failures = 0;

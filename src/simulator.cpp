@@ -291,11 +291,13 @@ SimulationResult run_simulation(const SimulationConfig& config) {
     }
 
     if (observed_minutes > 0) {
-        const double ed_capacity_minutes = static_cast<double>(config.ed_bays * observed_minutes);
-        const double nurse_capacity_minutes = static_cast<double>(config.nurses * observed_minutes);
-        const double physician_capacity_minutes = static_cast<double>(config.physicians * observed_minutes);
-        const double inpatient_capacity_minutes =
-            static_cast<double>(config.inpatient_beds * observed_minutes);
+        // Convert operands before multiplying to avoid signed integer overflow
+        // at the maximum supported horizon and inpatient-bed capacity.
+        const double observed = static_cast<double>(observed_minutes);
+        const double ed_capacity_minutes = static_cast<double>(config.ed_bays) * observed;
+        const double nurse_capacity_minutes = static_cast<double>(config.nurses) * observed;
+        const double physician_capacity_minutes = static_cast<double>(config.physicians) * observed;
+        const double inpatient_capacity_minutes = static_cast<double>(config.inpatient_beds) * observed;
         summary.ed_bay_utilization_pct = 100.0 * ed_bay_minutes / ed_capacity_minutes;
         summary.nurse_utilization_pct = 100.0 * nurse_minutes / nurse_capacity_minutes;
         summary.physician_utilization_pct = 100.0 * physician_minutes / physician_capacity_minutes;
