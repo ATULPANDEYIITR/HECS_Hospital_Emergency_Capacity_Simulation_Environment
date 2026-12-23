@@ -23,11 +23,11 @@ if(NOT EXISTS "${HECS_OUTPUT_FILE}")
 endif()
 
 file(READ "${HECS_OUTPUT_FILE}" csv_content)
-if(NOT csv_content MATCHES "^metric,mean,standard_deviation,confidence_interval_95_lower,confidence_interval_95_upper")
+if(NOT csv_content MATCHES "^metric,replications,first_seed,last_seed,mean,standard_deviation,confidence_interval_95_lower,confidence_interval_95_upper")
     message(FATAL_ERROR "Monte Carlo summary CSV has an unexpected header")
 endif()
 
-if(NOT csv_content MATCHES "Total arrivals," OR
+if(NOT csv_content MATCHES "Total arrivals,4,42,45," OR
    NOT csv_content MATCHES "Average wait," OR
    NOT csv_content MATCHES "Ward bed utilisation,")
     message(FATAL_ERROR "Monte Carlo summary CSV is missing expected metric rows")

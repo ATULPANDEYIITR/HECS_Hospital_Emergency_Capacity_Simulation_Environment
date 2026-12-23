@@ -192,9 +192,10 @@ void write_monte_carlo_csv(const std::string& path, const hecs::MonteCarloSummar
         throw std::runtime_error("Could not open Monte Carlo CSV output file: " + path);
     }
     output << std::setprecision(17);
-    output << "metric,mean,standard_deviation,confidence_interval_95_lower,confidence_interval_95_upper\n";
+    output << "metric,replications,first_seed,last_seed,mean,standard_deviation,confidence_interval_95_lower,confidence_interval_95_upper\n";
     const auto write_row = [&output](const char* metric, const hecs::MetricEstimate& estimate) {
-        output << metric << ',' << estimate.mean << ',' << estimate.standard_deviation << ','
+        output << metric << ',' << summary.replications << ',' << summary.first_seed << ','
+               << summary.last_seed << ',' << estimate.mean << ',' << estimate.standard_deviation << ','
                << estimate.confidence_interval_95_lower << ','
                << estimate.confidence_interval_95_upper << '\n';
     };
