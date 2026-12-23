@@ -14,7 +14,8 @@
 - Verified CLI help, deterministic seeded execution, CSV export, invalid numeric/option handling, and installation to a separate prefix.
 - Rebuilt and tested a clean source copy using only the README build/test instructions.
 - Reviewed the final source diff, passed git diff --check, and found no known credential patterns. Build output and generated CSV reports are excluded from Git.
-- Pushed implementation commit e2f56b914d8c4b20f81a6ffecb8e51a217f1c0c3 and CI/configuration commit d1715b0a423a5dbe9fef89c0aa73de116fb6395a to main using fast-forward updates.
+- Pushed implementation commit e2f56b914d8c4b20f81a6ffecb8e51a217f1c0c3, CI/configuration commit d1715b0a423a5dbe9fef89c0aa73de116fb6395a, and documentation commit a2e36125b5822fad485e59497a2caad806157eed to main using fast-forward updates.
+- GitHub Actions run 51227599190 for documentation commit a2e36125b5822fad485e59497a2caad806157eed completed successfully; checkout, configure, build, tests and CLI smoke steps all passed.
 
 ## Decisions
 
@@ -23,8 +24,9 @@
 - Removed the initial Python print-only stub because it duplicated no useful functionality and the repository's build system identifies this as a C++ project.
 - Model results are explicitly labelled as operational planning/education only, not clinical guidance.
 
-## Pending verification
+## Pending verification and constraints
 
-- Verify the GitHub Actions result for the final documentation commit.
-- A true network git clone was not available in the local execution environment; a clean source copy was rebuilt and tested instead.
+- Recheck CI after this progress-record update.
+- A true network git clone could not be completed: the local execution environment reported that it could not resolve github.com. A clean source copy was rebuilt and tested instead; GitHub Actions also completed a real checkout/build/test successfully.
 - The available GitHub connection does not expose create-tag or release-publishing operations. The baseline backup branch exists, but the requested backup/release tags remain unavailable through this session's toolset.
+- HECS is a local command-line simulator, not a hosted web service; there is no live application URL or cloud deployment to report.

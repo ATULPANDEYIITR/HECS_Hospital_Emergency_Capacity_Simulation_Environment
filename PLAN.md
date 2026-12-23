@@ -10,8 +10,8 @@
 - [x] Add unit tests for validation, determinism, zero-arrival behaviour, boarding and utilisation bounds.
 - [x] Configure a CI workflow for build, tests and a CLI smoke run.
 - [x] Document assumptions, limitations, setup, operation and deployment/build steps.
-- [ ] Verify a fresh Git clone using only the README instructions (a clean source-copy build passed; the local environment did not permit a fresh network clone).
-- [ ] Confirm the GitHub Actions run for the final commit succeeds.
+- [ ] Verify a fresh Git clone using only the README instructions. A clean source-copy build passed, but a network clone failed because this execution environment could not resolve github.com.
+- [x] Confirm the GitHub Actions run for the documentation commit succeeded (run 51227599190). Recheck the progress-record commit after it triggers a new run.
 - [ ] Create a version tag after all checks pass (tag creation is unavailable through the connected GitHub actions in this session).
 
 ## Milestones
