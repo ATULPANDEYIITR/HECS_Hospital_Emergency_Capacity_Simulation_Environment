@@ -628,13 +628,16 @@ def run_multiuser(service: SimulatorService, host: str, port: int) -> int:
     if secure_value not in ("true", "false", "1", "0"):
         raise RuntimeError("HECS_COOKIE_SECURE must be true or false.")
     cookie_secure = secure_value in ("true", "1")
-    allowed_hosts = {
+    configured_hosts = {
         item.strip().lower()
         for item in os.environ.get("HECS_ALLOWED_HOSTS", "localhost,127.0.0.1,::1").split(",")
         if item.strip()
     }
-    if not allowed_hosts:
+    if not configured_hosts:
         raise RuntimeError("HECS_ALLOWED_HOSTS must contain at least one hostname.")
+    # Keep the container-local health probe and loopback administration path
+    # valid even when a public reverse-proxy hostname is added.
+    allowed_hosts = configured_hosts | {"localhost", "127.0.0.1", "::1"}
 
     httpd = ThreadingHTTPServer(
         (host, port),

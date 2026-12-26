@@ -73,3 +73,19 @@ CREATE TABLE IF NOT EXISTS hecs_simulation_runs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS hecs_simulation_runs_case_idx ON hecs_simulation_runs(case_id, created_at DESC);
+
+
+-- Case-event history is append-only through normal database operations.
+CREATE OR REPLACE FUNCTION hecs_reject_case_event_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Investigation case events are append-only';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS hecs_case_events_immutable ON hecs_case_events;
+CREATE TRIGGER hecs_case_events_immutable
+BEFORE UPDATE OR DELETE ON hecs_case_events
+FOR EACH ROW EXECUTE FUNCTION hecs_reject_case_event_mutation();

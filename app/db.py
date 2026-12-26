@@ -211,6 +211,10 @@ class Database:
             validate_password(reset_password)
 
         with self.connect() as conn:
+            # Serialize administrator demotions/deactivations so two concurrent
+            # requests cannot both observe another active administrator and
+            # leave the deployment with no active administrator.
+            conn.execute("SELECT pg_advisory_xact_lock(481516, 2342)")
             current = conn.execute(
                 "SELECT * FROM hecs_users WHERE id=%s FOR UPDATE",
                 (target_id,),
