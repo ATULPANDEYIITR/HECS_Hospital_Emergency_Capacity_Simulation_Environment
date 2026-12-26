@@ -8,6 +8,8 @@ import sys
 import threading
 import unittest
 import uuid
+
+from psycopg.errors import RaiseException
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 from http.server import ThreadingHTTPServer
