@@ -63,8 +63,8 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_DB: hecs_test
-          POSTGRES_USER: hecs_test
-          POSTGRES_PASSWORD: hecs_test_password
+          POSTGRES_USER: hecs_test_admin
+          POSTGRES_PASSWORD: hecs_test_admin_password
         ports:
           - 5432:5432
         options: >-
@@ -76,8 +76,8 @@ jobs:
       HECS_DB_HOST: 127.0.0.1
       HECS_DB_PORT: "5432"
       HECS_DB_NAME: hecs_test
-      HECS_DB_USER: hecs_test
-      HECS_DB_PASSWORD: hecs_test_password
+      HECS_DB_USER: hecs_test_app
+      HECS_DB_PASSWORD: hecs_test_app_password
       HECS_DB_SSLMODE: disable
     steps:
       - name: Check out source
@@ -90,6 +90,22 @@ jobs:
 
       - name: Install dashboard database driver
         run: python -m pip install --requirement requirements.txt
+
+      - name: Create a restricted integration-test database role
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+              host="127.0.0.1",
+              port=5432,
+              dbname="hecs_test",
+              user="hecs_test_admin",
+              password="hecs_test_admin_password",
+          ) as conn:
+              conn.execute("CREATE ROLE hecs_test_app LOGIN PASSWORD %s", ("hecs_test_app_password",))
+              conn.execute("GRANT CONNECT ON DATABASE hecs_test TO hecs_test_app")
+              conn.execute("GRANT USAGE, CREATE ON SCHEMA public TO hecs_test_app")
+          PY
 
       - name: Configure simulator
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHECS_BUILD_TESTS=ON

@@ -106,6 +106,13 @@ class MultiUserIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 201, payload)
         return payload["case"]["id"]
 
+    def test_database_connection_uses_non_superuser_role(self) -> None:
+        with self.database.connect() as conn:
+            row = conn.execute(
+                "SELECT rolsuper FROM pg_roles WHERE rolname=current_user"
+            ).fetchone()
+        self.assertFalse(row["rolsuper"], "HECS application database role must not be a PostgreSQL superuser.")
+
     def test_unauthenticated_case_api_is_rejected(self) -> None:
         opener = build_opener()
         status, payload = self.call(opener, CookieJar(), "/api/cases")
