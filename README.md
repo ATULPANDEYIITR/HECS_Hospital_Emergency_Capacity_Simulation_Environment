@@ -123,7 +123,7 @@ See every supported option:
 | `--json PATH` | non-empty path | none | Write structured JSON scenario, metrics and timeline output |
 | `--help` | n/a | n/a | Print usage |
 
-The three acuity shares must each be between 0 and 1 and must sum to 1.0. Each admission probability must be between 0 and 1. All six values are model assumptions, not clinical estimates. The run summary prints the effective values used for the scenario.
+Acuity shares are proportions on a 0–1 scale (for example, 0.10 means 10%). The three shares must sum to 1.0. Each admission probability must be between 0 and 1. All six values are model assumptions, not clinical estimates. The run summary prints the effective values used for the scenario.
 
 For Monte Carlo runs, replication `i` uses seed `base_seed + i`, beginning at zero. Unsigned 32-bit seed wraparound is defined. The program reports the mean, sample standard deviation and approximate two-sided 95% Student-t interval for the mean of each displayed metric. These intervals describe Monte Carlo sampling uncertainty under the selected model assumptions; they do not capture uncertainty in the assumptions themselves. Small replication counts can produce unstable intervals, and skewed or zero-heavy metrics may not satisfy the usual t-interval assumptions. Use the output as a simulation diagnostic, not as a clinical or staffing guarantee.
 
