@@ -175,6 +175,9 @@
       } catch (err) { panel.querySelector("#detail-feedback").textContent = err.message; }
     });
     panel.querySelector("#run-case").addEventListener("click", runCaseSimulation);
+    if (!["admin", "investigator"].includes(user.role)) {
+      panel.querySelector("#create-case").hidden = true;
+    }
     return panel;
   }
 
@@ -348,6 +351,13 @@
     user = account;
     if (user.must_change_password) { showPasswordChange(); return; }
     app.hidden = false; gate.hidden = true; renderIdentity();
+    const canSimulate = ["admin", "investigator"].includes(user.role);
+    const scenarioForm = document.getElementById("scenario-form");
+    if (scenarioForm) scenarioForm.hidden = !canSimulate;
+    const comparison = document.getElementById("comparison");
+    if (comparison) comparison.hidden = !canSimulate;
+    const comparisonLink = document.querySelector('.nav-link[href="#comparison"]');
+    if (comparisonLink) comparisonLink.hidden = !canSimulate;
     casesPanel = buildCasesPanel();
     main.insertBefore(casesPanel, document.querySelector(".disclaimer"));
     if (user.role === "admin") {
