@@ -102,7 +102,7 @@ jobs:
               user="hecs_test_admin",
               password="hecs_test_admin_password",
           ) as conn:
-              conn.execute("CREATE ROLE hecs_test_app LOGIN PASSWORD %s", ("hecs_test_app_password",))
+              conn.execute("CREATE ROLE hecs_test_app LOGIN PASSWORD 'hecs_test_app_password'")
               conn.execute("GRANT CONNECT ON DATABASE hecs_test TO hecs_test_app")
               conn.execute("GRANT USAGE, CREATE ON SCHEMA public TO hecs_test_app")
           PY
