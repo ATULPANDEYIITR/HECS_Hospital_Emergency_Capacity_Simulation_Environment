@@ -66,6 +66,8 @@ class Database:
 
     def migrate(self) -> None:
         with self.connect() as conn:
+            # Prevent two replicas from applying the same migration simultaneously.
+            conn.execute("SELECT pg_advisory_xact_lock(481516, 2341)")
             conn.execute(
                 "CREATE TABLE IF NOT EXISTS hecs_schema_migrations "
                 "(version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
@@ -159,6 +161,8 @@ class Database:
         if role not in ("admin", "investigator", "reviewer", "viewer"):
             raise ValueError("Role must be admin, investigator, reviewer or viewer.")
         if email is not None:
+            if not isinstance(email, str):
+                raise ValueError("Email address must be text.")
             email = email.strip().lower()
             if len(email) > 254 or ("@" not in email and email != ""):
                 raise ValueError("Email address is invalid.")

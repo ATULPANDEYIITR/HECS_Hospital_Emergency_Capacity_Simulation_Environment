@@ -17,7 +17,7 @@ sys.path.insert(0, str(APP_DIR))
 
 import server  # noqa: E402
 from db import Database  # noqa: E402
-from multiuser import make_handler  # noqa: E402
+from multiuser import _validate_case_fields, make_handler  # noqa: E402
 from security import can_read_case, can_update_case, hash_password, has_permission, verify_password  # noqa: E402
 
 
@@ -206,6 +206,28 @@ class MultiUserIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("last active administrator", response["error"])
 
+    def test_role_change_revokes_existing_sessions(self) -> None:
+        suffix = uuid.uuid4().hex[:8]
+        account = self.database.create_user("rol" + suffix, "Role Change Investigator", self.password, "investigator", must_change_password=False)
+        investigator, investigator_jar = self.client(account)
+        admin, admin_jar = self.client(self.admin)
+        status, _ = self.call(
+            admin, admin_jar, "/api/admin/users/" + account["id"], "PATCH", {"role": "viewer"}
+        )
+        self.assertEqual(status, 200)
+        status, _ = self.call(investigator, investigator_jar, "/api/cases")
+        self.assertEqual(status, 401)
+
+    def test_case_event_history_is_database_append_only(self) -> None:
+        investigator, jar = self.client(self.investigator)
+        case_id = self.create_case(investigator, jar, "Immutable audit history case")
+        with self.assertRaises(RaiseException):
+            with self.database.connect() as conn:
+                conn.execute(
+                    "UPDATE hecs_case_events SET event_type='tampered' WHERE case_id=%s",
+                    (uuid.UUID(case_id),),
+                )
+
     def test_deactivated_user_session_is_rejected(self) -> None:
         suffix = uuid.uuid4().hex[:8]
         account = self.database.create_user("tmp" + suffix, "Temporary Investigator", self.password, "investigator", must_change_password=False)
@@ -218,6 +240,16 @@ class MultiUserIntegrationTests(unittest.TestCase):
 
 
 class PasswordAndPolicyUnitTests(unittest.TestCase):
+    def test_case_enum_fields_reject_unhashable_json_values(self) -> None:
+        for payload in (
+            {"title": "Valid investigation title", "incident_type": []},
+            {"title": "Valid investigation title", "priority": {}},
+            {"status": []},
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(server.RequestError):
+                    _validate_case_fields(payload, creating=("incident_type" in payload or "priority" in payload))
+
     def test_password_hash_is_salted_and_verifiable(self) -> None:
         first = hash_password("Long-Unique-Password-2026!")
         second = hash_password("Long-Unique-Password-2026!")

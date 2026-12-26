@@ -80,12 +80,12 @@ def _validate_case_fields(payload: Any, creating: bool = False) -> dict:
         result["title"] = title.strip()
     if creating or "incident_type" in payload:
         incident_type = payload.get("incident_type", "other")
-        if incident_type not in CASE_TYPES:
+        if not isinstance(incident_type, str) or incident_type not in CASE_TYPES:
             raise RequestError("incident_type is not supported.")
         result["incident_type"] = incident_type
     if creating or "priority" in payload:
         priority = payload.get("priority", "normal")
-        if priority not in CASE_PRIORITIES:
+        if not isinstance(priority, str) or priority not in CASE_PRIORITIES:
             raise RequestError("priority must be low, normal, high or critical.")
         result["priority"] = priority
     if creating or "summary" in payload:
@@ -121,7 +121,7 @@ def _validate_case_fields(payload: Any, creating: bool = False) -> dict:
         else:
             result["assigned_to"] = None
     if "status" in payload:
-        if payload["status"] not in CASE_STATUSES:
+        if not isinstance(payload["status"], str) or payload["status"] not in CASE_STATUSES:
             raise RequestError("status is not supported.")
         result["status"] = payload["status"]
     if "review_note" in payload:
