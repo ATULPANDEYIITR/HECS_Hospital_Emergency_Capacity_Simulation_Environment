@@ -2,6 +2,25 @@
 
 All notable changes to HECS are documented here.
 
+## [1.6.0] - 2026-12-26
+
+### Added
+
+- Named-user authentication with salted PBKDF2 password hashes, first-login password changes, account lockout and eight-hour server-side sessions.
+- Server-enforced administrator, investigator, reviewer and viewer role permissions, including investigator ownership/assignment scoping.
+- CSRF token validation, same-origin mutation checks, secure cookie options, account/session revocation and last-active-administrator protection.
+- PostgreSQL 16 schema migrations for users, sessions, investigation cases, append-only application case events and case-linked simulation runs.
+- Case register UI, case creation, scoped detail/update workflows, review notes and persisted simulation execution from a case.
+- Separate authenticated application entry point; retained the existing direct Python launcher as local-only, unauthenticated mode.
+- PostgreSQL integration tests, authentication/RBAC tests and Docker Compose login, CSRF and case-persistence smoke coverage.
+
+### Security and deployment
+
+- Compose deployment starts PostgreSQL and the authenticated application with a persistent database volume and a separate non-superuser application database role.
+- Added environment-template bootstrap configuration; no bootstrap credentials are embedded in source or image.
+- Documented that investigation records are operational metadata, not patient charts, and that TLS termination, secret management, backups and independent review are required for shared deployment.
+
+
 ## [1.5.0] - 2026-12-26
 
 ### Added

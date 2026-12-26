@@ -2,9 +2,9 @@ name: C++ CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/queue-performance-and-monte-csv, feat/auth-rbac-postgres-investigations]
   pull_request:
-    branches: [main]
+    branches: [main, feat/queue-performance-and-monte-csv]
 
 permissions:
   contents: read
@@ -55,9 +55,30 @@ jobs:
         run: ctest --test-dir build-sanitize --output-on-failure
 
   dashboard-tests:
-    name: Browser dashboard integration tests
+    name: Browser dashboard and PostgreSQL integration tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hecs_test
+          POSTGRES_USER: hecs_test_admin
+          POSTGRES_PASSWORD: hecs_test_admin_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hecs_test_admin -d hecs_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      HECS_DB_HOST: 127.0.0.1
+      HECS_DB_PORT: "5432"
+      HECS_DB_NAME: hecs_test
+      HECS_DB_USER: hecs_test_app
+      HECS_DB_PASSWORD: hecs_test_app_password
+      HECS_DB_SSLMODE: disable
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -66,6 +87,25 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+
+      - name: Install dashboard database driver
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Create a restricted integration-test database role
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+              host="127.0.0.1",
+              port=5432,
+              dbname="hecs_test",
+              user="hecs_test_admin",
+              password="hecs_test_admin_password",
+          ) as conn:
+              conn.execute("CREATE ROLE hecs_test_app LOGIN PASSWORD 'hecs_test_app_password'")
+              conn.execute("GRANT CONNECT ON DATABASE hecs_test TO hecs_test_app")
+              conn.execute("GRANT USAGE, CREATE ON SCHEMA public TO hecs_test_app")
+          PY
 
       - name: Configure simulator
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHECS_BUILD_TESTS=ON
@@ -77,7 +117,9 @@ jobs:
         run: ctest --test-dir build --build-config Release --output-on-failure
 
       - name: Check dashboard JavaScript syntax
-        run: node --check app/static/app.js
+        run: |
+          node --check app/static/app.js
+          node --check app/static/secure.js
 
       - name: Run dashboard API and validation tests
         env:
@@ -85,31 +127,56 @@ jobs:
         run: python -m unittest discover -s app/tests -v
 
   container-smoke:
-    name: Docker image build and HTTP smoke test
+    name: Multi-user Docker Compose build and auth smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Build production image
-        run: docker build --tag hecs-dashboard:ci .
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
 
-      - name: Start local-only container
+      - name: Configure CI-only deployment secrets
         run: |
-          docker run --detach --name hecs-dashboard-ci --publish 127.0.0.1:18080:8080 hecs-dashboard:ci
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:18080/api/health; then
+          cat > .env <<'EOF'
+          POSTGRES_DB=hecs
+          POSTGRES_USER=hecs_ci_admin
+          POSTGRES_PASSWORD=CI-Only-Database-Password-2026!
+          HECS_DB_USER=hecs_ci_app
+          HECS_DB_PASSWORD=CI-Only-Application-Password-2026!
+          HECS_BOOTSTRAP_ADMIN_USERNAME=ci-admin
+          HECS_BOOTSTRAP_ADMIN_DISPLAY_NAME=CI Smoke Administrator
+          HECS_BOOTSTRAP_ADMIN_PASSWORD=CI-Only-Password-2026!
+          HECS_COOKIE_SECURE=false
+          HECS_ALLOWED_HOSTS=localhost,127.0.0.1,::1
+          HECS_DB_SSLMODE=disable
+          EOF
+
+      - name: Build and start PostgreSQL plus HECS
+        run: docker compose up --build --detach
+
+      - name: Wait for authenticated service
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:8080/api/health; then
               exit 0
             fi
-            sleep 1
+            sleep 2
           done
-          docker logs hecs-dashboard-ci
+          docker compose logs
           exit 1
 
-      - name: Verify dashboard page
-        run: curl --fail --silent http://127.0.0.1:18080/ | grep -q "Emergency Capacity Studio"
+      - name: Verify authenticated dashboard and case persistence
+        env:
+          HECS_SMOKE_ADMIN_USERNAME: ci-admin
+          HECS_SMOKE_ADMIN_PASSWORD: CI-Only-Password-2026!
+        run: |
+          curl --fail --silent http://127.0.0.1:8080/ | grep -q 'secure.js'
+          python scripts/smoke_multiuser.py
 
-      - name: Clean up container
+      - name: Stop containers and discard CI database
         if: always()
-        run: docker rm --force hecs-dashboard-ci || true
+        run: docker compose down --volumes --remove-orphans

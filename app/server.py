@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.6.0"
 MAX_REQUEST_BYTES = 32 * 1024
 DEFAULT_CONFIG: dict[str, Any] = {
     "horizon_hours": 24,
@@ -262,7 +262,7 @@ def _json_object_without_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[st
 
 def make_handler(service: SimulatorService):
     class HECSRequestHandler(BaseHTTPRequestHandler):
-        server_version = "HECSLocal/1.5.0"
+        server_version = "HECSLocal/1.6.0"
         sys_version = ""
 
         def _security_headers(self) -> None:
