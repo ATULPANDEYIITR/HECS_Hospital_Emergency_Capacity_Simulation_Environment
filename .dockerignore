@@ -1,0 +1,12 @@
+.git
+.github
+build
+build-sanitize
+cmake-build-*
+__pycache__
+*.py[cod]
+*.log
+*.csv
+.env
+.env.*
+!.env.example

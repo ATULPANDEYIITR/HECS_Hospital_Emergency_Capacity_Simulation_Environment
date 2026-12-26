@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(HECS_Hospital_Emergency_Capacity_Simulation_Environment
-    VERSION 1.0.0
+    VERSION 1.5.0
     DESCRIPTION "Operational hospital emergency capacity simulation"
     LANGUAGES CXX
 )
@@ -83,6 +83,12 @@ if(HECS_BUILD_TESTS)
             -DHECS_EXECUTABLE=$<TARGET_FILE:hecs_sim>
             -DHECS_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/hecs-monte-carlo-timeline-test.csv
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_monte_carlo_timeline.cmake
+    )
+    add_test(NAME hecs_cli_json_exports
+        COMMAND ${CMAKE_COMMAND}
+            -DHECS_EXECUTABLE=$<TARGET_FILE:hecs_sim>
+            -DHECS_OUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_json_output.cmake
     )
     add_test(NAME hecs_cli_rejects_summary_csv_without_replications
         COMMAND hecs_sim --summary-csv ${CMAKE_CURRENT_BINARY_DIR}/invalid-monte-carlo-summary.csv

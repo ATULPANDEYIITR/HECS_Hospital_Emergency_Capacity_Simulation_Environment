@@ -83,6 +83,7 @@ void print_help(std::ostream& output) {
            << "  --replications N    Independent runs (1-1000; default 1; use 2+ for Monte Carlo)\n"
            << "  --csv PATH          Write one run's time series to PATH\n"
            << "  --summary-csv PATH  Write Monte Carlo metric estimates to PATH (requires 2+ replications)\n"
+           << "  --json PATH         Write structured JSON scenario, metrics and timeline output\n"
            << "  --help              Show this help text\n\n"
            << "The model is for operational planning and education, not clinical decisions.\n";
 }
@@ -91,6 +92,7 @@ struct CommandLineOptions {
     hecs::SimulationConfig config;
     std::string csv_path;
     std::string summary_csv_path;
+    std::string json_path;
     int replications{1};
 };
 
@@ -154,6 +156,11 @@ CommandLineOptions parse_arguments(int argc, char* argv[]) {
             if (options.summary_csv_path.empty()) {
                 throw std::invalid_argument("--summary-csv path must not be empty.");
             }
+        } else if (option == "--json") {
+            options.json_path = value;
+            if (options.json_path.empty()) {
+                throw std::invalid_argument("--json path must not be empty.");
+            }
         } else {
             throw std::invalid_argument("Unknown option: " + option + ". Use --help for usage.");
         }
@@ -183,6 +190,116 @@ void write_csv(const std::string& path, const hecs::SimulationResult& result) {
     }
     if (!output) {
         throw std::runtime_error("Failed while writing CSV output file: " + path);
+    }
+}
+
+void write_json_metric(std::ostream& output, const hecs::MetricEstimate& metric) {
+    output << "{\"mean\":" << metric.mean
+           << ",\"standard_deviation\":" << metric.standard_deviation
+           << ",\"confidence_interval_95_lower\":" << metric.confidence_interval_95_lower
+           << ",\"confidence_interval_95_upper\":" << metric.confidence_interval_95_upper << '}';
+}
+
+void write_json(const std::string& path,
+                const hecs::SimulationConfig& config,
+                const hecs::SimulationResult& first_run,
+                const hecs::MonteCarloSummary* monte_carlo,
+                int replications) {
+    std::ofstream output(path);
+    if (!output) {
+        throw std::runtime_error("Could not open JSON output file: " + path);
+    }
+    output << std::setprecision(17);
+    output << "{\n  \"schema_version\":1,\n"
+           << "  \"mode\":\"" << (monte_carlo == nullptr ? "single" : "monte_carlo") << "\",\n"
+           << "  \"scenario\":{"
+           << "\"horizon_hours\":" << config.horizon_hours
+           << ",\"step_minutes\":" << config.step_minutes
+           << ",\"arrivals_per_hour\":" << config.arrivals_per_hour
+           << ",\"arrival_profile\":\"" << arrival_profile_name(config.arrival_profile) << "\""
+           << ",\"ed_bays\":" << config.ed_bays
+           << ",\"nurses\":" << config.nurses
+           << ",\"physicians\":" << config.physicians
+           << ",\"inpatient_beds\":" << config.inpatient_beds
+           << ",\"seed\":" << config.seed
+           << ",\"replications\":" << replications
+           << ",\"critical_share\":" << config.critical_probability
+           << ",\"urgent_share\":" << config.urgent_probability
+           << ",\"standard_share\":" << config.standard_probability
+           << ",\"critical_admission_probability\":" << config.critical_admission_probability
+           << ",\"urgent_admission_probability\":" << config.urgent_admission_probability
+           << ",\"standard_admission_probability\":" << config.standard_admission_probability << "},\n";
+
+    if (monte_carlo == nullptr) {
+        const auto& summary = first_run.summary;
+        output << "  \"summary\":{"
+               << "\"total_arrivals\":" << summary.total_arrivals
+               << ",\"completed_ed_encounters\":" << summary.completed_ed_encounters
+               << ",\"discharges\":" << summary.discharges
+               << ",\"inpatient_discharges\":" << summary.inpatient_discharges
+               << ",\"admission_requests\":" << summary.admission_requests
+               << ",\"ward_admissions\":" << summary.ward_admissions
+               << ",\"current_waiting\":" << summary.current_waiting
+               << ",\"current_in_treatment\":" << summary.current_in_treatment
+               << ",\"current_boarding\":" << summary.current_boarding
+               << ",\"current_inpatient\":" << summary.current_inpatient
+               << ",\"max_waiting_queue\":" << summary.max_waiting_queue
+               << ",\"peak_ed_occupancy\":" << summary.peak_ed_occupancy
+               << ",\"max_wait_minutes\":" << summary.max_wait_minutes
+               << ",\"average_wait_minutes\":" << summary.average_wait_minutes
+               << ",\"p95_wait_minutes\":" << summary.p95_wait_minutes
+               << ",\"ed_bay_utilization_pct\":" << summary.ed_bay_utilization_pct
+               << ",\"nurse_utilization_pct\":" << summary.nurse_utilization_pct
+               << ",\"physician_utilization_pct\":" << summary.physician_utilization_pct
+               << ",\"inpatient_bed_utilization_pct\":" << summary.inpatient_bed_utilization_pct
+               << "},\n  \"monte_carlo\":null,\n";
+    } else {
+        output << "  \"summary\":null,\n  \"monte_carlo\":{"
+               << "\"replications\":" << monte_carlo->replications
+               << ",\"first_seed\":" << monte_carlo->first_seed
+               << ",\"last_seed\":" << monte_carlo->last_seed
+               << ",\"metrics\":{";
+        const auto metric = [&output](const char* name, const hecs::MetricEstimate& estimate) {
+            output << "\"" << name << "\":";
+            write_json_metric(output, estimate);
+        };
+        metric("total_arrivals", monte_carlo->total_arrivals); output << ',';
+        metric("completed_ed_encounters", monte_carlo->completed_ed_encounters); output << ',';
+        metric("admission_requests", monte_carlo->admission_requests); output << ',';
+        metric("ward_admissions", monte_carlo->ward_admissions); output << ',';
+        metric("current_waiting", monte_carlo->current_waiting); output << ',';
+        metric("current_boarding", monte_carlo->current_boarding); output << ',';
+        metric("average_wait_minutes", monte_carlo->average_wait_minutes); output << ',';
+        metric("p95_wait_minutes", monte_carlo->p95_wait_minutes); output << ',';
+        metric("peak_ed_occupancy", monte_carlo->peak_ed_occupancy); output << ',';
+        metric("ed_bay_utilization_pct", monte_carlo->ed_bay_utilization_pct); output << ',';
+        metric("nurse_utilization_pct", monte_carlo->nurse_utilization_pct); output << ',';
+        metric("physician_utilization_pct", monte_carlo->physician_utilization_pct); output << ',';
+        metric("inpatient_bed_utilization_pct", monte_carlo->inpatient_bed_utilization_pct);
+        output << "}},\n";
+    }
+
+    output << "  \"timeline\":[";
+    for (std::size_t index = 0; index < first_run.timeline.size(); ++index) {
+        const auto& point = first_run.timeline[index];
+        if (index > 0) output << ',';
+        output << "\n    {\"minute\":" << point.minute
+               << ",\"expected_arrivals_per_hour\":" << point.expected_arrivals_per_hour
+               << ",\"waiting\":" << point.waiting
+               << ",\"in_treatment\":" << point.in_treatment
+               << ",\"boarding\":" << point.boarding
+               << ",\"inpatient\":" << point.inpatient
+               << ",\"ed_occupied\":" << point.ed_occupied
+               << ",\"nurses_in_use\":" << point.nurses_in_use
+               << ",\"physicians_in_use\":" << point.physicians_in_use << '}';
+    }
+    if (!first_run.timeline.empty()) output << '\n';
+    output << "  ],\n  \"limitations\":["
+           << "\"Illustrative operational model; not clinically validated.\","
+           << "\"Do not use for patient-level triage, diagnosis or treatment decisions.\","
+           << "\"Monte Carlo intervals describe sampling variation under selected assumptions only.\"]\n}\n";
+    if (!output) {
+        throw std::runtime_error("Failed while writing JSON output file: " + path);
     }
 }
 
@@ -304,12 +421,16 @@ int main(int argc, char* argv[]) {
                 write_csv(options.csv_path, result);
                 std::cout << "CSV time series:          " << options.csv_path << '\n';
             }
+            if (!options.json_path.empty()) {
+                write_json(options.json_path, options.config, result, nullptr, 1);
+                std::cout << "JSON result:              " << options.json_path << '\n';
+            }
         } else {
             hecs::SimulationResult first_run;
             const hecs::MonteCarloSummary summary = hecs::run_monte_carlo(
                 options.config,
                 options.replications,
-                options.csv_path.empty() ? nullptr : &first_run);
+                (options.csv_path.empty() && options.json_path.empty()) ? nullptr : &first_run);
             print_monte_carlo_summary(options.config, summary);
             if (!options.summary_csv_path.empty()) {
                 write_monte_carlo_csv(options.summary_csv_path, summary);
@@ -319,6 +440,11 @@ int main(int argc, char* argv[]) {
                 write_csv(options.csv_path, first_run);
                 std::cout << "CSV time series:          " << options.csv_path
                           << " (first replication only; seed " << options.config.seed << ")\n";
+            }
+            if (!options.json_path.empty()) {
+                write_json(options.json_path, options.config, first_run, &summary, options.replications);
+                std::cout << "JSON result:              " << options.json_path
+                          << " (first replication timeline; seed " << options.config.seed << ")\n";
             }
         }
         std::cout << "\nPlanning model only; results are not clinical guidance.\n";

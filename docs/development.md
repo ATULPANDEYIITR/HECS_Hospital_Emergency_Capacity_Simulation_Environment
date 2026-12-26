@@ -9,7 +9,11 @@
 - `tests/test_simulator.cpp`: dependency-free unit and invariant tests.
 - `tests/check_monte_carlo_csv.cmake`: validates aggregate Monte Carlo CSV output.
 - `tests/check_monte_carlo_timeline.cmake`: validates capture/export of the first replication timeline.
-- `.github/workflows/ci.yml`: GCC/Clang build matrix and sanitizer validation.
+- `app/server.py`: local-only HTTP service, scenario validation and subprocess adapter for the C++ engine.
+- `app/static/`: dependency-free browser interface, charts, scenario comparison and downloads.
+- `app/tests/test_server.py`: Python validation, HTTP integration and local-service security tests.
+- `Dockerfile` and `docker-compose.yml`: repeatable local container deployment.
+- `.github/workflows/ci.yml`: GCC/Clang build matrix, sanitizer, dashboard and container validation.
 
 ## Build and test
 
@@ -50,3 +54,30 @@ The test suite protects these core behaviours:
 ## Model governance
 
 HECS is an illustrative operational model, not a clinically validated system. Do not use it for patient-level triage, diagnosis, treatment or staffing mandates. Calibrate model assumptions only with appropriately approved aggregated operational data and obtain domain-expert review before any real operational use.
+
+
+## Dashboard engineering
+
+The browser client does not implement simulation rules. It submits validated scenario JSON to the local Python service; the service maps allowlisted fields to explicit command-line arguments and invokes the compiled C++ simulator with `shell=False`. The simulator emits schema-versioned JSON to a temporary directory. The API reads the result and returns it to the browser; temporary output is removed when the request completes.
+
+The HTTP server serves only allowlisted static paths and API routes. It defaults to loopback, rejects non-loopback Host headers, checks browser Origin on POST requests, limits request bodies, rejects duplicate JSON keys, sets restrictive content-security headers and applies a subprocess timeout. The service is unauthenticated by design because it is intended for one local user; do not expose it to an untrusted network.
+
+## App testing
+
+With a built simulator executable:
+
+```bash
+HECS_BINARY=build/hecs_sim python -m unittest discover -s app/tests -v
+node --check app/static/app.js
+```
+
+The integration tests exercise a zero-arrival single run, Monte Carlo JSON, parameter comparison, invalid requests, same-origin enforcement and static asset restrictions. The CMake JSON test validates both single-run and Monte Carlo output contracts.
+
+## Container build
+
+```bash
+docker build -t hecs-dashboard:local .
+docker compose up -d
+docker compose logs -f
+docker compose down
+```
