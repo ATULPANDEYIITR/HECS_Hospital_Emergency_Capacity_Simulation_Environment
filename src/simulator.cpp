@@ -289,9 +289,13 @@ SimulationResult run_simulation(const SimulationConfig& config) {
             arrival_rate_multiplier(config.arrival_profile, now);
         const double effective_arrivals_per_hour =
             config.arrivals_per_hour * profile_multiplier;
-        arrival_distribution = std::poisson_distribution<int>(
-            effective_arrivals_per_hour * static_cast<double>(duration) / 60.0);
-        const int arrivals = arrival_distribution(generator);
+        const double expected_arrivals =
+            effective_arrivals_per_hour * static_cast<double>(duration) / 60.0;
+        int arrivals = 0;
+        if (expected_arrivals > 0.0) {
+            arrival_distribution = std::poisson_distribution<int>(expected_arrivals);
+            arrivals = arrival_distribution(generator);
+        }
         for (int index = 0; index < arrivals; ++index) {
             const Patient patient{next_patient_id++, sample_acuity(config, generator), now};
             const std::size_t queue_index =

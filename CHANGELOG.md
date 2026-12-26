@@ -4,6 +4,10 @@ All notable changes to HECS are documented here.
 
 ## [1.4.0] - 2026-12-26
 
+### Fixed
+
+- Handle zero expected arrivals without constructing a Poisson distribution with an invalid zero mean. This preserves zero-demand runs on assertion-enabled standard-library implementations.
+
 ### Added
 
 - Acuity-specific FIFO waiting queues with a regression test proving that resource-infeasible critical patients do not block feasible urgent patients.
