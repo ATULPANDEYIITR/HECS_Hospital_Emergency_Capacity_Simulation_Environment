@@ -30,3 +30,16 @@ Makefile
 
 # Generated simulation reports
 *.csv
+
+# Python dashboard runtime files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local build/package output
+/dist/
+/wheelhouse/

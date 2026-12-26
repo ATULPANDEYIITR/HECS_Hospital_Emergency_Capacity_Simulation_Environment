@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 namespace hecs {
 namespace {
@@ -83,7 +84,10 @@ enum MetricIndex : std::size_t {
 
 }  // namespace
 
-MonteCarloSummary run_monte_carlo(const SimulationConfig& config, int replications) {
+MonteCarloSummary run_monte_carlo(
+    const SimulationConfig& config,
+    int replications,
+    SimulationResult* first_replication_result) {
     validate_config(config);
     if (replications < 2 || replications > 1000) {
         throw std::invalid_argument("--replications must be between 2 and 1000 for Monte Carlo runs.");
@@ -94,7 +98,8 @@ MonteCarloSummary run_monte_carlo(const SimulationConfig& config, int replicatio
         SimulationConfig replication_config = config;
         replication_config.seed =
             config.seed + static_cast<std::uint32_t>(replication);
-        const SimulationSummary& summary = run_simulation(replication_config).summary;
+        SimulationResult replication_result = run_simulation(replication_config);
+        const SimulationSummary& summary = replication_result.summary;
 
         statistics[TotalArrivals].add(static_cast<double>(summary.total_arrivals));
         statistics[CompletedEdEncounters].add(static_cast<double>(summary.completed_ed_encounters));
@@ -109,6 +114,9 @@ MonteCarloSummary run_monte_carlo(const SimulationConfig& config, int replicatio
         statistics[NurseUtilization].add(summary.nurse_utilization_pct);
         statistics[PhysicianUtilization].add(summary.physician_utilization_pct);
         statistics[InpatientBedUtilization].add(summary.inpatient_bed_utilization_pct);
+        if (replication == 0 && first_replication_result != nullptr) {
+            *first_replication_result = std::move(replication_result);
+        }
     }
 
     const auto estimate = [&statistics, replications](MetricIndex index) {

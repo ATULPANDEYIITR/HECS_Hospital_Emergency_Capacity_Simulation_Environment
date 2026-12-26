@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2c">
+  <meta name="description" content="Local operational scenario simulator for emergency department capacity planning.">
+  <title>HECS | Emergency Capacity Studio</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="HECS home">
+        <span class="brand-mark">H</span>
+        <span><strong>HECS</strong><small>CAPACITY STUDIO</small></span>
+      </a>
+      <div class="side-section">WORKSPACE</div>
+      <a class="nav-link active" href="#workspace"><span class="nav-icon">◫</span> Simulation workspace</a>
+      <a class="nav-link" href="#comparison"><span class="nav-icon">⇄</span> Scenario comparison</a>
+      <div class="sidebar-bottom">
+        <div class="local-indicator"><span class="status-dot"></span><span>Local engine connected</span></div>
+        <div class="side-note">HECS 1.5.0<br>Runs on this machine</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb">OPERATIONS <span>/</span> SIMULATION WORKSPACE</div>
+        <div class="top-actions"><span class="local-pill"><span class="status-dot"></span> LOCAL SESSION</span></div>
+      </header>
+
+      <section class="page-heading" id="workspace">
+        <div>
+          <div class="eyebrow">HOSPITAL OPERATIONS INTELLIGENCE</div>
+          <h1>Emergency Capacity Studio</h1>
+          <p>Explore how arrivals, staffing, treatment capacity and inpatient beds interact over a configurable simulation horizon.</p>
+        </div>
+        <div class="heading-meta"><span class="meta-label">SIMULATION ENGINE</span><strong>C++17 · HECS CORE</strong><span class="meta-caption">Deterministic seed control · Monte Carlo analysis</span></div>
+      </section>
+
+      <div class="disclaimer"><span class="disclaimer-icon">i</span><p><strong>Planning and education only.</strong> This model is not clinically validated and must not be used for patient-level triage, diagnosis, treatment or staffing mandates. Assumptions require local validation.</p></div>
+
+      <section class="workspace-grid">
+        <form id="scenario-form" class="panel config-panel">
+          <div class="panel-header">
+            <div><span class="panel-kicker">SCENARIO DESIGN</span><h2>Simulation inputs</h2></div>
+            <button type="button" class="text-button" id="reset-button">Reset defaults</button>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="section-number">01</span><div><h3>Demand profile</h3><p>Define arrival volume and simulation resolution.</p></div></div>
+            <div class="field-grid">
+              <label class="field"><span>Simulation horizon <em>hours</em></span><input name="horizon_hours" type="number" min="1" max="720" value="24" required></label>
+              <label class="field"><span>Time step <em>minutes</em></span><input name="step_minutes" type="number" min="1" max="60" value="5" required></label>
+              <label class="field"><span>Average arrivals <em>per hour</em></span><input name="arrivals_per_hour" type="number" min="0" max="10000" step="0.1" value="8" required></label>
+              <label class="field"><span>Arrival pattern</span><select name="arrival_profile"><option value="flat">Flat demand</option><option value="diurnal">Diurnal pattern</option></select></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="section-number">02</span><div><h3>Resource capacity</h3><p>Set emergency and inpatient resource availability.</p></div></div>
+            <div class="field-grid">
+              <label class="field"><span>ED treatment bays</span><input name="ed_bays" type="number" min="1" max="10000" value="12" required></label>
+              <label class="field"><span>Nurses</span><input name="nurses" type="number" min="1" max="10000" value="8" required></label>
+              <label class="field"><span>Physicians</span><input name="physicians" type="number" min="1" max="10000" value="4" required></label>
+              <label class="field"><span>Inpatient beds</span><input name="inpatient_beds" type="number" min="0" max="100000" value="30" required></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="section-number">03</span><div><h3>Patient mix and assumptions</h3><p>Shares must sum to 100%. Values are illustrative model inputs.</p></div></div>
+            <div class="field-grid three">
+              <label class="field"><span>Critical share <em>fraction 0–1</em></span><input name="critical_share" type="number" min="0" max="1" step="0.01" value="0.10" required></label>
+              <label class="field"><span>Urgent share <em>fraction 0–1</em></span><input name="urgent_share" type="number" min="0" max="1" step="0.01" value="0.30" required></label>
+              <label class="field"><span>Standard share <em>fraction 0–1</em></span><input name="standard_share" type="number" min="0" max="1" step="0.01" value="0.60" required></label>
+            </div>
+            <div class="mix-meter"><span id="mix-fill"></span></div>
+            <div class="mix-caption"><span>ACUITY SHARE TOTAL</span><strong id="mix-total">100.0%</strong></div>
+            <div class="field-grid three probability-fields">
+              <label class="field"><span>Critical admission <em>probability</em></span><input name="critical_admission_probability" type="number" min="0" max="1" step="0.01" value="0.75" required></label>
+              <label class="field"><span>Urgent admission <em>probability</em></span><input name="urgent_admission_probability" type="number" min="0" max="1" step="0.01" value="0.35" required></label>
+              <label class="field"><span>Standard admission <em>probability</em></span><input name="standard_admission_probability" type="number" min="0" max="1" step="0.01" value="0.10" required></label>
+            </div>
+          </div>
+
+          <div class="form-section last">
+            <div class="field-grid">
+              <label class="field"><span>Random seed</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="42" required></label>
+              <label class="field"><span>Replications <em>1–1000</em></span><input name="replications" type="number" min="1" max="1000" step="1" value="30" required></label>
+            </div>
+            <p class="field-hint">Use 1 for a single run or 2–1000 independent runs for Monte Carlo estimates.</p>
+          </div>
+
+          <div class="form-actions"><button class="primary-button" id="run-button" type="submit"><span>Run simulation</span><span aria-hidden="true">↗</span></button><span class="button-hint">Results are generated by the local C++ engine.</span></div>
+        </form>
+
+        <div class="results-column">
+          <section class="panel result-panel" aria-live="polite">
+            <div class="panel-header result-header"><div><span class="panel-kicker">RUN OUTPUT</span><h2>Operational snapshot</h2></div><span class="result-state" id="result-state">AWAITING RUN</span></div>
+            <div id="empty-state" class="empty-state"><div class="empty-graphic"><span>H</span><i></i><b></b></div><h3>Ready to simulate</h3><p>Configure the scenario and run the engine to view throughput, waiting, boarding and resource utilisation.</p></div>
+            <div id="results" hidden>
+              <div class="metric-grid" id="metric-grid"></div>
+              <div class="result-meta" id="result-meta"></div>
+              <div class="panel-subhead"><div><h3>Patient flow over time</h3><p id="chart-caption">Timeline across the simulation horizon</p></div><div class="export-actions"><button type="button" class="outline-button" id="export-json" disabled>Export JSON</button><button type="button" class="outline-button" id="export-csv" disabled>Export CSV</button></div></div>
+              <div class="chart-wrap"><div class="chart-legend"><span><i class="legend waiting"></i>Waiting</span><span><i class="legend treatment"></i>In treatment</span><span><i class="legend boarding"></i>Boarding</span><span><i class="legend inpatient"></i>Inpatient</span></div><svg id="timeline-chart" viewBox="0 0 760 260" role="img" aria-label="Patient state counts over simulation time"><title>Patient flow timeline</title><desc>Waiting, treatment, boarding and inpatient counts across simulation time.</desc></svg></div>
+              <div class="panel-subhead table-heading"><div><h3>Detailed run metrics</h3><p>Counts and utilisation are model outputs, not operational targets.</p></div></div>
+              <div class="table-scroll"><table class="metrics-table"><thead><tr><th>Metric</th><th>Value</th><th>Unit</th></tr></thead><tbody id="detail-metrics"></tbody></table></div>
+            </div>
+          </section>
+
+          <section class="panel compare-panel" id="comparison">
+            <div class="panel-header"><div><span class="panel-kicker">WHAT-IF ANALYSIS</span><h2>Scenario comparison</h2></div><span class="compare-mark">A / B</span></div>
+            <p class="compare-intro">Compare the current form inputs against one adjusted scenario. Both runs use the same starting seed and replication count.</p>
+            <div class="compare-controls">
+              <label class="field"><span>Change parameter</span><select id="compare-parameter"><option value="arrivals_per_hour">Arrival rate</option><option value="ed_bays">ED treatment bays</option><option value="nurses">Nurses</option><option value="physicians">Physicians</option><option value="inpatient_beds">Inpatient beds</option></select></label>
+              <label class="field"><span>Change amount <em>%</em></span><input id="compare-percent" type="number" min="-80" max="200" step="5" value="25"></label>
+            </div>
+            <button type="button" class="secondary-button" id="compare-button">Run comparison <span aria-hidden="true">⇄</span></button>
+            <div id="comparison-results" hidden>
+              <div class="comparison-summary" id="comparison-summary"></div>
+              <div class="table-scroll"><table class="metrics-table"><thead><tr><th>Indicator</th><th>Baseline</th><th>Adjusted</th><th>Difference</th></tr></thead><tbody id="comparison-table"></tbody></table></div>
+              <p class="comparison-footnote" id="comparison-footnote"></p>
+              <button type="button" class="outline-button" id="export-comparison">Export comparison JSON</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>HECS 1.5.0 · Local browser application · No external services</span>
+        <span>Illustrative simulation only · Validate assumptions before any operational use</span>
+      </footer>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>

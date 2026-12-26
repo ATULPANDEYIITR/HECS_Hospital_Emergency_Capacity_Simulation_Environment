@@ -2,6 +2,41 @@
 
 All notable changes to HECS are documented here.
 
+## [1.5.0] - 2026-12-26
+
+### Added
+
+- Versioned JSON output for single-run and Monte Carlo CLI execution, including scenario provenance, estimates, first-replication timeline and explicit limitations.
+- Optional local browser dashboard backed by the existing C++ engine, with validated scenario inputs, operational metrics, timeline charts, one-parameter sensitivity comparisons and JSON/CSV downloads.
+- Standard-library Python HTTP service with request limits, duplicate-key rejection, loopback Host and Origin checks, static path allowlisting and simulator timeouts.
+- Multi-stage non-root Docker image, loopback-only Compose deployment, health check and Windows PowerShell launch script.
+- C++ JSON output contract tests, Python HTTP integration tests and Docker image smoke validation in CI.
+
+### Changed
+
+- Set the CMake project version to 1.5.0.
+- Expanded README, developer and deployment documentation for the optional application interface and safe local deployment.
+
+
+## [1.4.0] - 2026-12-26
+
+### Fixed
+
+- Handle zero expected arrivals without constructing a Poisson distribution with an invalid zero mean. This preserves zero-demand runs on assertion-enabled standard-library implementations.
+
+### Added
+
+- Acuity-specific FIFO waiting queues with a regression test proving that resource-infeasible critical patients do not block feasible urgent patients.
+- Optional capture of the first Monte Carlo replication for time-series export.
+- Sanitizer-enabled CMake configuration and a GCC AddressSanitizer/UndefinedBehaviorSanitizer CI job.
+- Developer documentation for architecture, invariants, testing and model governance.
+
+### Changed
+
+- Replaced repeated full waiting-queue sorting and vector erasure with constant-time per-class queue operations and a bounded three-queue scheduling check.
+- Reused the first Monte Carlo replication for `--csv`, eliminating the redundant full simulation previously run after Monte Carlo analysis.
+- Disabled compiler-specific language extensions for the C++17 build.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

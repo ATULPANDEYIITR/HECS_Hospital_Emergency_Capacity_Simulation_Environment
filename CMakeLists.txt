@@ -1,12 +1,22 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(HECS_Hospital_Emergency_Capacity_Simulation_Environment
-    VERSION 1.0.0
+    VERSION 1.5.0
     DESCRIPTION "Operational hospital emergency capacity simulation"
     LANGUAGES CXX
 )
 
 option(HECS_BUILD_TESTS "Build the HECS test suite" ON)
+option(HECS_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(HECS_ENABLE_SANITIZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        message(FATAL_ERROR "HECS_ENABLE_SANITIZERS requires GCC or Clang.")
+    endif()
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
 add_library(hecs_simulator src/simulator.cpp src/monte_carlo.cpp)
 target_include_directories(hecs_simulator PUBLIC include)
@@ -67,6 +77,18 @@ if(HECS_BUILD_TESTS)
             -DHECS_EXECUTABLE=$<TARGET_FILE:hecs_sim>
             -DHECS_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/hecs-monte-carlo-summary-test.csv
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_monte_carlo_csv.cmake
+    )
+    add_test(NAME hecs_cli_monte_carlo_timeline_csv
+        COMMAND ${CMAKE_COMMAND}
+            -DHECS_EXECUTABLE=$<TARGET_FILE:hecs_sim>
+            -DHECS_OUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/hecs-monte-carlo-timeline-test.csv
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_monte_carlo_timeline.cmake
+    )
+    add_test(NAME hecs_cli_json_exports
+        COMMAND ${CMAKE_COMMAND}
+            -DHECS_EXECUTABLE=$<TARGET_FILE:hecs_sim>
+            -DHECS_OUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_json_output.cmake
     )
     add_test(NAME hecs_cli_rejects_summary_csv_without_replications
         COMMAND hecs_sim --summary-csv ${CMAKE_CURRENT_BINARY_DIR}/invalid-monte-carlo-summary.csv
