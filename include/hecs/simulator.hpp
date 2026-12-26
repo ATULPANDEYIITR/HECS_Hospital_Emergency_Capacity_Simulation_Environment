@@ -113,7 +113,11 @@ SimulationResult run_simulation(const SimulationConfig& config);
 
 // Runs 2-1000 independent simulations using consecutive 32-bit seeds, beginning at config.seed.
 // Reported intervals are approximate two-sided 95% Student-t intervals for the replication means.
-MonteCarloSummary run_monte_carlo(const SimulationConfig& config, int replications);
+// When non-null, first_replication_result receives the first run without executing it again.
+MonteCarloSummary run_monte_carlo(
+    const SimulationConfig& config,
+    int replications,
+    SimulationResult* first_replication_result = nullptr);
 
 }  // namespace hecs
 

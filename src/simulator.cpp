@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <deque>
 #include <cmath>
 #include <numeric>
 #include <random>
@@ -160,7 +161,8 @@ SimulationResult run_simulation(const SimulationConfig& config) {
     std::mt19937 generator(config.seed);
     std::poisson_distribution<int> arrival_distribution;
     std::bernoulli_distribution admission_distribution;
-    std::vector<Patient> waiting;
+    std::array<std::deque<Patient>, 3> waiting;
+    std::size_t waiting_count = 0;
     std::vector<ActivePatient> active;
     std::vector<Patient> boarding;
     std::vector<InpatientStay> inpatients;
@@ -237,33 +239,30 @@ SimulationResult run_simulation(const SimulationConfig& config) {
     };
 
     auto start_treatment = [&](int now) {
-        std::stable_sort(waiting.begin(), waiting.end(), [](const Patient& left, const Patient& right) {
-            if (priority(left.acuity) != priority(right.acuity)) {
-                return priority(left.acuity) < priority(right.acuity);
-            }
-            if (left.arrival_minute != right.arrival_minute) {
-                return left.arrival_minute < right.arrival_minute;
-            }
-            return left.id < right.id;
-        });
-
         while (static_cast<int>(active.size() + boarding.size()) < config.ed_bays) {
-            auto selected = waiting.end();
-            for (auto iterator = waiting.begin(); iterator != waiting.end(); ++iterator) {
-                const int required_nurses = nurses_required(iterator->acuity);
-                const int required_physicians = 1;
+            // Each acuity queue is FIFO. Checking one head per class preserves the
+            // prior priority/arrival ordering without sorting or shifting the full queue.
+            std::size_t selected_queue = waiting.size();
+            for (std::size_t queue_index = 0; queue_index < waiting.size(); ++queue_index) {
+                if (waiting[queue_index].empty()) {
+                    continue;
+                }
+
+                const int required_nurses =
+                    nurses_required(static_cast<Acuity>(queue_index));
                 if (nurses_in_use + required_nurses <= config.nurses &&
-                    physicians_in_use + required_physicians <= config.physicians) {
-                    selected = iterator;
+                    physicians_in_use + 1 <= config.physicians) {
+                    selected_queue = queue_index;
                     break;
                 }
             }
-            if (selected == waiting.end()) {
+            if (selected_queue == waiting.size()) {
                 break;
             }
 
-            const Patient patient = *selected;
-            waiting.erase(selected);
+            const Patient patient = waiting[selected_queue].front();
+            waiting[selected_queue].pop_front();
+            --waiting_count;
             const int required_nurses = nurses_required(patient.acuity);
             const int required_physicians = 1;
             nurses_in_use += required_nurses;
@@ -294,17 +293,21 @@ SimulationResult run_simulation(const SimulationConfig& config) {
             effective_arrivals_per_hour * static_cast<double>(duration) / 60.0);
         const int arrivals = arrival_distribution(generator);
         for (int index = 0; index < arrivals; ++index) {
-            waiting.push_back({next_patient_id++, sample_acuity(config, generator), now});
+            const Patient patient{next_patient_id++, sample_acuity(config, generator), now};
+            const std::size_t queue_index =
+                static_cast<std::size_t>(priority(patient.acuity));
+            waiting[queue_index].push_back(patient);
+            ++waiting_count;
         }
         summary.total_arrivals += arrivals;
         start_treatment(now);
 
         const int ed_occupied = static_cast<int>(active.size() + boarding.size());
         summary.max_waiting_queue = std::max(summary.max_waiting_queue,
-                                             static_cast<int>(waiting.size()));
+                                             static_cast<int>(waiting_count));
         summary.peak_ed_occupancy = std::max(summary.peak_ed_occupancy, ed_occupied);
         result.timeline.push_back({now, effective_arrivals_per_hour,
-                                   static_cast<int>(waiting.size()), static_cast<int>(active.size()),
+                                   static_cast<int>(waiting_count), static_cast<int>(active.size()),
                                    static_cast<int>(boarding.size()), static_cast<int>(inpatients.size()),
                                    ed_occupied, nurses_in_use, physicians_in_use});
 
@@ -320,7 +323,7 @@ SimulationResult run_simulation(const SimulationConfig& config) {
     finish_treatment(horizon_minutes);
     transfer_boarding_patients(horizon_minutes);
 
-    summary.current_waiting = static_cast<int>(waiting.size());
+    summary.current_waiting = static_cast<int>(waiting_count);
     summary.current_in_treatment = static_cast<int>(active.size());
     summary.current_boarding = static_cast<int>(boarding.size());
     summary.current_inpatient = static_cast<int>(inpatients.size());

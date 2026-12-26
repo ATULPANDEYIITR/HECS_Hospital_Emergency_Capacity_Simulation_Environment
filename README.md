@@ -34,6 +34,14 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHECS_BUILD_TESTS=ON
 cmake --build build --config Release --parallel
 ```
 
+For an additional memory and undefined-behaviour check with GCC or Clang, use a separate build directory:
+
+```bash
+cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DHECS_BUILD_TESTS=ON -DHECS_ENABLE_SANITIZERS=ON
+cmake --build build-sanitize --parallel
+ctest --test-dir build-sanitize --output-on-failure
+```
+
 The executable is created at `build/hecs_sim` on Linux/macOS and typically at `build/Release/hecs_sim.exe` for a multi-configuration Windows generator.
 
 ## Run
@@ -73,7 +81,7 @@ Export time-series data for a single run:
 ./build/hecs_sim --hours 24 --arrival-rate 10 --seed 42 --csv results.csv
 ```
 
-When `--replications` is greater than one, `--csv` contains only the first replication's timeline. Use `--summary-csv` to export aggregate Monte Carlo estimates as rows with replication count, first/last seed, mean, sample standard deviation and lower/upper 95% interval. The summary CSV requires at least two replications. The time-series CSV is not a pooled or average timeline.
+When `--replications` is greater than one, `--csv` contains only the first replication's timeline. HECS captures that timeline during the Monte Carlo loop, so requesting both CSV outputs does not execute an extra simulation. Use `--summary-csv` to export aggregate Monte Carlo estimates as rows with replication count, first/last seed, mean, sample standard deviation and lower/upper 95% interval. The summary CSV requires at least two replications. The time-series CSV is not a pooled or average timeline.
 
 See every supported option:
 
@@ -131,11 +139,13 @@ The acuity mix, admission probabilities and arrival profile can be set from the 
 
 ```text
 include/hecs/simulator.hpp   Public configuration, results and estimates
-src/simulator.cpp           Discrete-time simulation engine
+src/simulator.cpp           Discrete-time simulation engine and acuity FIFO scheduler
 src/monte_carlo.cpp         Independent replications and interval estimates
 main.cpp                    Command-line parsing, reporting and CSV export
 tests/test_simulator.cpp    Dependency-free unit tests
-tests/check_monte_carlo_csv.cmake  Monte Carlo CSV content check
+tests/check_monte_carlo_csv.cmake  Monte Carlo summary CSV content check
+tests/check_monte_carlo_timeline.cmake  First-replication time-series CSV check
+docs/development.md          Developer workflow, architecture and sanitizer guidance
 docs/model.md               Model flow, outputs and limitations
 .github/workflows/ci.yml    Automated build, tests and CLI smoke test
 ```

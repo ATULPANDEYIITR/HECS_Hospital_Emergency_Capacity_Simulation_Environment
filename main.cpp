@@ -305,15 +305,17 @@ int main(int argc, char* argv[]) {
                 std::cout << "CSV time series:          " << options.csv_path << '\n';
             }
         } else {
-            const hecs::MonteCarloSummary summary =
-                hecs::run_monte_carlo(options.config, options.replications);
+            hecs::SimulationResult first_run;
+            const hecs::MonteCarloSummary summary = hecs::run_monte_carlo(
+                options.config,
+                options.replications,
+                options.csv_path.empty() ? nullptr : &first_run);
             print_monte_carlo_summary(options.config, summary);
             if (!options.summary_csv_path.empty()) {
                 write_monte_carlo_csv(options.summary_csv_path, summary);
                 std::cout << "Monte Carlo summary CSV:  " << options.summary_csv_path << '\n';
             }
             if (!options.csv_path.empty()) {
-                const hecs::SimulationResult first_run = hecs::run_simulation(options.config);
                 write_csv(options.csv_path, first_run);
                 std::cout << "CSV time series:          " << options.csv_path
                           << " (first replication only; seed " << options.config.seed << ")\n";

@@ -2,6 +2,21 @@
 
 All notable changes to HECS are documented here.
 
+## [1.4.0] - 2026-12-26
+
+### Added
+
+- Acuity-specific FIFO waiting queues with a regression test proving that resource-infeasible critical patients do not block feasible urgent patients.
+- Optional capture of the first Monte Carlo replication for time-series export.
+- Sanitizer-enabled CMake configuration and a GCC AddressSanitizer/UndefinedBehaviorSanitizer CI job.
+- Developer documentation for architecture, invariants, testing and model governance.
+
+### Changed
+
+- Replaced repeated full waiting-queue sorting and vector erasure with constant-time per-class queue operations and a bounded three-queue scheduling check.
+- Reused the first Monte Carlo replication for `--csv`, eliminating the redundant full simulation previously run after Monte Carlo analysis.
+- Disabled compiler-specific language extensions for the C++17 build.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

@@ -56,3 +56,10 @@ Utilisation is accumulated by multiplying each step's observed occupancy by the 
 - The results should not be used for patient-level triage, diagnosis, treatment, staffing mandates or investment decisions without local validation and expert review.
 
 Use local, approved, aggregated operational data to calibrate assumptions before using the simulator to inform any real-world planning exercise.
+
+
+## Queue scheduling and performance
+
+Waiting patients are stored in three FIFO queues, one for each acuity class. The scheduler examines at most one queue head per class, in critical/urgent/standard order, and starts the first patient whose nurse and physician requirements fit the available resources. FIFO order within each class preserves arrival order. A high-acuity patient who cannot be served because the required staff are unavailable does not prevent a lower-acuity patient with feasible resource requirements from starting treatment.
+
+This avoids sorting the entire waiting population at each simulation step and avoids shifting a vector when a patient is removed. Enqueue and dequeue operations are constant-time; selecting the next patient checks at most three queue heads. The boarding queue remains separately prioritised because its maximum occupancy is bounded by the configured ED bay capacity. No benchmark claim is made without measurements on a specified machine and workload.

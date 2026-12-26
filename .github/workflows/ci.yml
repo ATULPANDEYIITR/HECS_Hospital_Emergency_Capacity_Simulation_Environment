@@ -13,6 +13,7 @@ jobs:
   build-and-test:
     name: Build and test (${{ matrix.compiler }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -35,3 +36,20 @@ jobs:
 
       - name: Run CLI smoke test
         run: ./build/hecs_sim --hours 2 --arrival-rate 4 --seed 42
+
+  sanitizers:
+    name: Build and test with sanitizers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Configure with AddressSanitizer and UndefinedBehaviorSanitizer
+        run: cmake -S . -B build-sanitize -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Debug -DHECS_BUILD_TESTS=ON -DHECS_ENABLE_SANITIZERS=ON
+
+      - name: Build
+        run: cmake --build build-sanitize --parallel 2
+
+      - name: Run tests
+        run: ctest --test-dir build-sanitize --output-on-failure

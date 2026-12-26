@@ -249,6 +249,58 @@ void test_patient_flow_is_conserved() {
             "every ward admission must be current or have completed an inpatient stay");
 }
 
+void test_priority_scheduler_skips_resource_infeasible_critical_queue() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 24;
+    config.arrivals_per_hour = 30.0;
+    config.ed_bays = 1;
+    config.nurses = 1;
+    config.physicians = 1;
+    config.inpatient_beds = 0;
+    config.critical_probability = 0.5;
+    config.urgent_probability = 0.5;
+    config.standard_probability = 0.0;
+    config.critical_admission_probability = 0.0;
+    config.urgent_admission_probability = 0.0;
+    config.standard_admission_probability = 0.0;
+    config.seed = 42;
+
+    const auto result = hecs::run_simulation(config);
+    require(result.summary.completed_ed_encounters > 0,
+            "urgent patients must be treated even when critical patients need unavailable second nurses");
+    require(result.summary.current_waiting > 0,
+            "critical patients must remain waiting when the configured nurse capacity cannot serve them");
+    require(result.summary.peak_ed_occupancy <= config.ed_bays,
+            "priority scheduling must preserve ED bay capacity");
+}
+
+void test_monte_carlo_captures_first_replication_without_changing_results() {
+    hecs::SimulationConfig config;
+    config.horizon_hours = 8;
+    config.arrivals_per_hour = 7.0;
+    config.arrival_profile = hecs::ArrivalProfile::Diurnal;
+    config.seed = 9983;
+
+    hecs::SimulationResult captured;
+    const auto monte_carlo = hecs::run_monte_carlo(config, 4, &captured);
+    const auto expected = hecs::run_simulation(config);
+
+    require(captured.summary.total_arrivals == expected.summary.total_arrivals,
+            "captured time series must belong to the first replication seed");
+    require(captured.summary.completed_ed_encounters == expected.summary.completed_ed_encounters,
+            "captured summary must match an independent first-seed run");
+    require(captured.timeline.size() == expected.timeline.size(),
+            "captured first replication must include the complete timeline");
+    require(!captured.timeline.empty() && !expected.timeline.empty(),
+            "captured first replication must include timeline samples");
+    require(captured.timeline.front().minute == expected.timeline.front().minute &&
+                std::abs(captured.timeline.front().expected_arrivals_per_hour -
+                         expected.timeline.front().expected_arrivals_per_hour) < 1e-12,
+            "captured first replication must preserve the first timeline sample");
+    require(monte_carlo.first_seed == config.seed,
+            "Monte Carlo provenance must continue to identify the first replication seed");
+}
+
 void test_monte_carlo_rejects_invalid_replication_counts() {
     hecs::SimulationConfig config;
     bool rejected_low = false;
@@ -316,6 +368,10 @@ int main() {
         {"bounded resource utilisation", test_resource_utilisation_is_bounded},
         {"maximum ward capacity does not overflow", test_maximum_ward_capacity_does_not_overflow},
         {"patient flow is conserved", test_patient_flow_is_conserved},
+        {"resource-infeasible critical queue does not block urgent patients",
+         test_priority_scheduler_skips_resource_infeasible_critical_queue},
+        {"Monte Carlo first replication capture",
+         test_monte_carlo_captures_first_replication_without_changing_results},
         {"flat arrival profile", test_flat_arrival_profile_is_constant},
         {"diurnal arrival profile", test_diurnal_profile_is_normalized_and_periodic},
         {"diurnal simulation timeline", test_diurnal_simulation_is_reproducible_and_records_effective_rate},
