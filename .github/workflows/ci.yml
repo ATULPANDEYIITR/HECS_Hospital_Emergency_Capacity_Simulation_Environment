@@ -68,7 +68,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U hecs_test -d hecs_test"
+          --health-cmd "pg_isready -U hecs_test_admin -d hecs_test"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 20
