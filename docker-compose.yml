@@ -1,10 +1,41 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: hecs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env and set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD in .env}
+    volumes:
+      - hecs-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   hecs-dashboard:
     build:
       context: .
       dockerfile: Dockerfile
-    image: hecs-dashboard:local
+    image: hecs-dashboard:1.6.0
     container_name: hecs-dashboard
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HECS_DB_HOST: db
+      HECS_DB_PORT: "5432"
+      HECS_DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      HECS_DB_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      HECS_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      HECS_DB_SSLMODE: "${HECS_DB_SSLMODE:-prefer}"
+      HECS_BOOTSTRAP_ADMIN_USERNAME: ${HECS_BOOTSTRAP_ADMIN_USERNAME:?Set bootstrap admin username in .env}
+      HECS_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${HECS_BOOTSTRAP_ADMIN_DISPLAY_NAME:?Set bootstrap admin display name in .env}
+      HECS_BOOTSTRAP_ADMIN_PASSWORD: ${HECS_BOOTSTRAP_ADMIN_PASSWORD:?Set a strong bootstrap admin password in .env}
+      HECS_COOKIE_SECURE: ${HECS_COOKIE_SECURE:-false}
+      HECS_ALLOWED_HOSTS: "${HECS_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}"
     ports:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
@@ -16,3 +47,6 @@ services:
     cap_drop:
       - ALL
     pids_limit: 128
+
+volumes:
+  hecs-postgres-data:

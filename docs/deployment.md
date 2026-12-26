@@ -2,7 +2,7 @@
 
 ## Deployment choices
 
-HECS can run as a C++ command-line simulator or as an optional browser dashboard over the same simulator executable. The dashboard is a single-user, local-only application. It does not store scenario data or patient records.
+HECS can run as a C++ command-line simulator, a local-only single-user browser dashboard, or an authenticated multi-user browser application backed by PostgreSQL. The two browser modes use the same C++ simulation executable but have separate server entry points. The authenticated mode persists operational investigation cases, case-event history and simulations linked to cases. Neither mode is a patient record system.
 
 ## Local deployment
 
@@ -11,7 +11,8 @@ HECS can run as a C++ command-line simulator or as an optional browser dashboard
 - CMake 3.20 or newer.
 - A C++17 compiler.
 - Python 3.10 or newer.
-- No Python packages are installed; the dashboard uses the standard library.
+- The local-only dashboard uses the Python standard library.
+- The authenticated deployment requires Docker Compose v2 and the pinned Psycopg dependency from `requirements.txt`.
 
 ### Linux and macOS
 
@@ -49,23 +50,29 @@ To select another port:
 
 The Monte Carlo JSON contains estimates and the first replication's time series. The JSON output is versioned with `schema_version: 1`.
 
-## Docker deployment
+## Authenticated multi-user Docker deployment
 
-Build and start with Docker Compose:
+Copy the environment template and replace its database and administrator passwords with unique random values:
 
-```bash
+```powershell
+Copy-Item .env.example .env
+notepad .env
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Set different random values for `POSTGRES_PASSWORD` and `HECS_BOOTSTRAP_ADMIN_PASSWORD`. Do not commit `.env` to Git. The first startup creates the configured named administrator only when no active administrator exists.
+
+Build and start PostgreSQL and the authenticated application:
+
+```powershell
 docker compose up --build -d
 docker compose ps
-docker compose logs -f
+docker compose logs -f hecs-dashboard
 ```
 
-Open http://127.0.0.1:8080. Stop the service:
+Open http://127.0.0.1:8080. Sign in with the bootstrap credentials and create individual named accounts. Newly created accounts must change their temporary password before entering the workspace.
 
-```bash
-docker compose down
-```
-
-The multi-stage image compiles the C++ simulator in a builder stage and copies only the executable into a Python slim runtime. The service runs as an unprivileged user, the root filesystem is read-only, /tmp is an isolated temporary filesystem, Linux capabilities are dropped, no-new-privileges is enabled, and the container has a health check. Compose binds the published port to the host loopback address only.
+Stop without deleting data with `docker compose down`. Do not use `docker compose down --volumes` unless permanently deleting the database is intended. The PostgreSQL named volume persists users, cases, case events and stored simulation runs.
 
 ## HTTP endpoints
 
@@ -74,7 +81,16 @@ The multi-stage image compiles the C++ simulator in a builder stage and copies o
 | GET | `/` | Dashboard |
 | GET | `/static/styles.css` | Dashboard styling |
 | GET | `/static/app.js` | Dashboard client |
-| GET | `/api/health` | Local service health |
+| GET | `/api/health` | Application and database health |
+| POST | `/api/auth/login` | Named-user login |
+| GET | `/api/auth/session` | Current account/session |
+| POST | `/api/auth/logout` | Revoke current session |
+| POST | `/api/auth/change-password` | Change temporary/current password |
+| GET / POST | `/api/cases` | List or create investigation cases |
+| GET / PATCH | `/api/cases/{id}` | Read/update a permission-scoped case |
+| POST | `/api/cases/{id}/simulations` | Run and persist a case-linked simulation |
+| GET / POST | `/api/admin/users` | List/create users (admin) |
+| PATCH | `/api/admin/users/{id}` | Update user role/status (admin) |
 | POST | `/api/run` | Execute one scenario or Monte Carlo set |
 | POST | `/api/compare` | Compare baseline with one adjusted parameter |
 
@@ -82,11 +98,13 @@ The API accepts JSON only. Requests are limited to 32 KiB. Scenario fields and p
 
 ## Security boundary
 
-The dashboard is intentionally unauthenticated and designed for use by one person on the same machine. The Python server binds to `127.0.0.1` by default and accepts loopback Host values only. The supplied Compose file publishes the port on `127.0.0.1` only. Do not publish the dashboard to a LAN, cloud VM, reverse proxy or public internet.
+The original direct launcher (`python app/server.py`) remains a local-only, unauthenticated single-user mode and must bind to loopback. The Docker Compose service is a separate authenticated multi-user mode. It enforces named accounts and roles on the server, scopes investigator access to cases created by or assigned to that investigator, and persists case history and simulation outputs in PostgreSQL.
 
-The service does not accept file uploads, does not expose arbitrary filesystem paths, does not enable CORS, and does not persist simulation results. Each run uses a temporary directory that is removed when the request finishes. The browser downloads reports at the user's request.
+Authentication controls include salted PBKDF2 password hashing, eight-hour server-side sessions, HttpOnly/SameSite cookies, CSRF token validation, same-origin checks, failed-login lockout, first-login password changes, session invalidation after role/account/password changes, and protection against disabling the last active administrator. The database schema stores operational incident information only; do not enter patient identifiers, clinical notes or patient records.
 
-Do not submit patient-identifiable information or confidential hospital records. HECS is not clinically validated and must not be used for patient-level triage, diagnosis or treatment decisions. A true multi-user or public deployment would require a separately designed authentication, authorization, TLS, privacy, audit and operational-security architecture plus clinical/model governance.
+The Compose file publishes the application on host loopback only. For shared use, terminate TLS at a hardened reverse proxy, set `HECS_COOKIE_SECURE=true`, set `HECS_ALLOWED_HOSTS` to the exact external hostname, protect secrets outside source control, limit database network access, and configure encrypted backups with restore tests. The built-in HTTP server is not a TLS terminator and the application must not be exposed directly to the public internet. MFA/SSO, central audit export and formal incident response are not included in this version. Independent security and organisational review is required before storing confidential operational information.
+
+HECS is not clinically validated. Simulation outputs are illustrative model results and must not be used for patient-level triage, diagnosis, treatment or staffing mandates.
 
 ## Operations and troubleshooting
 
@@ -94,4 +112,4 @@ Do not submit patient-identifiable information or confidential hospital records.
 - If startup reports that the simulator cannot be found, supply the absolute executable path with `--binary` or set `HECS_SIMULATOR`.
 - If a run reaches the time limit, reduce the horizon or replication count. The time limit is a process safeguard, not a simulation accuracy setting.
 - If Docker is unavailable, use the local Python launch method.
-- No persistent database exists. Save exported JSON/CSV reports to the location you manage and protect.
+- The authenticated Docker mode stores users, cases, event history and attached simulation runs in PostgreSQL. Protect and back up the Docker volume; test restore procedures. The direct local-only launcher does not persist cases.

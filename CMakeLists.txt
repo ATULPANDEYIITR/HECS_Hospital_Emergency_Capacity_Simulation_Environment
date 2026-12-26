@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(HECS_Hospital_Emergency_Capacity_Simulation_Environment
-    VERSION 1.5.0
+    VERSION 1.6.0
     DESCRIPTION "Operational hospital emergency capacity simulation"
     LANGUAGES CXX
 )

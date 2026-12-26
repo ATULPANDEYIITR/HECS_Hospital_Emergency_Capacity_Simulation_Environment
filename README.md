@@ -22,9 +22,10 @@ HECS is a C++17 command-line simulator for exploring how emergency department ar
 
 - C++17 compiler (GCC 10+, Clang 11+, or a current MSVC toolchain recommended).
 - CMake 3.20 or newer.
-- Python 3.10 or newer for the optional browser dashboard.
+- Python 3.10 or newer for the browser dashboard.
+- Docker Engine and Docker Compose v2 for the authenticated multi-user deployment.
 
-The C++ simulation engine has no third-party library dependency. The browser dashboard uses only the Python standard library and local static assets; it does not require npm or a frontend package manager.
+The C++ simulation engine has no third-party library dependency. The local-only dashboard uses the Python standard library and static assets. The authenticated deployment uses the pinned Psycopg 3 driver and PostgreSQL 16. No npm or frontend package manager is required.
 
 ## Build
 
@@ -163,7 +164,9 @@ The Windows helper script configures, builds and starts the dashboard:
 
 Open http://127.0.0.1:8080. Stop the server with Ctrl+C. Use `--port 8090` to select another local port. The API exposes `GET /api/health`, `POST /api/run` and `POST /api/compare`; request bodies are validated JSON, limited to 32 KiB, and simulation processes have a configurable time limit (`--timeout`, default 120 seconds).
 
-The dashboard is local-only and does not provide user authentication. The Python server defaults to `127.0.0.1`; do not bind it to a public or shared network. It stores no patient records or scenario database. Results exist in the current browser session and can be downloaded as JSON or CSV. Do not submit patient-identifiable or confidential operational data.
+The direct Python launcher is a local-only, single-user mode without authentication or persistence. Use it only on the same trusted machine. The Docker Compose deployment is a separate authenticated multi-user mode with named accounts, role-based access control and PostgreSQL-backed operational investigation cases. Do not submit patient-identifiable information, patient records or confidential clinical data in either mode.
+
+See **[Authenticated multi-user deployment](#authenticated-multi-user-deployment)** for account setup, roles, case management and deployment security.
 
 ## Configuration
 
@@ -179,10 +182,18 @@ src/simulator.cpp           Discrete-time simulation engine and acuity FIFO sche
 src/monte_carlo.cpp         Independent replications and interval estimates
 main.cpp                    Command-line parsing, reporting, CSV and JSON export
 app/server.py               Local-only Python HTTP service and C++ process adapter
-app/static/                 Self-contained responsive browser dashboard
-app/tests/test_server.py    Dashboard API, validation and security tests
-Dockerfile                  Multi-stage non-root container image
-docker-compose.yml          Loopback-only container deployment
+app/multiuser.py             Authenticated API, sessions, CSRF and case authorization
+app/multiuser_server.py      Authenticated service entry point
+app/db.py                    PostgreSQL data access and migration runner
+app/security.py              Password hashing and role/ownership policy
+app/migrations/              PostgreSQL schema migrations
+app/static/secure.js         Named-user login and case-management interface
+app/static/secure.css        Authenticated dashboard styling
+app/tests/test_server.py     Local dashboard API, validation and security tests
+app/tests/test_multiuser.py  PostgreSQL-backed authentication and RBAC tests
+Dockerfile                   Multi-stage non-root authenticated application image
+docker-compose.yml           Loopback app plus persistent PostgreSQL deployment
+scripts/smoke_multiuser.py    Container login, CSRF and case-persistence smoke test
 scripts/start_dashboard.ps1 Windows build and dashboard launcher
 tests/test_simulator.cpp    Dependency-free unit tests
 tests/check_monte_carlo_csv.cmake  Monte Carlo summary CSV content check
@@ -202,27 +213,101 @@ Start the dashboard with the Python command above or the Windows helper script. 
 cmake --install build --prefix ./install
 ```
 
-### Docker deployment
+### Docker deployment: authenticated multi-user mode
 
-Build and start the dashboard:
+The Compose deployment runs PostgreSQL 16 and the authenticated HECS application. It is distinct from the direct local-only Python launcher.
 
-```bash
-docker compose up --build -d
-docker compose ps
+1. Create a private environment file and replace every example password with a unique random secret:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
 ```
 
-Open http://127.0.0.1:8080. Stop it with:
+Generate a random secret when needed:
 
-```bash
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Set `POSTGRES_PASSWORD` and `HECS_BOOTSTRAP_ADMIN_PASSWORD` to different generated values. The bootstrap admin is created only when no active administrator exists; its password is stored as a salted PBKDF2 hash. The bootstrap password is not returned by the application.
+
+2. Start the application:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+docker compose logs -f hecs-dashboard
+```
+
+3. Open http://127.0.0.1:8080 and sign in with the bootstrap username and password from `.env`. Create individual accounts from **Named users and roles**. New accounts must change their temporary password on first sign-in.
+
+Stop the application without deleting database data:
+
+```powershell
 docker compose down
 ```
 
-The image uses a multi-stage C++ build, a Python slim runtime, a non-root service user, a read-only container filesystem, no added Linux capabilities, a temporary filesystem for run output and a health check. Compose publishes the port on the host loopback interface only. Do not change that binding for an unauthenticated deployment. This is not an internet-facing multi-user service; a public deployment would require a separately designed authentication, TLS, authorization, privacy and operational-security layer.
+To deliberately delete the database volume as well, use `docker compose down --volumes`. This permanently deletes the stored users, cases, case events and attached simulation runs.
+
+The image uses a multi-stage C++ build, a Python slim runtime, a non-root service user, a read-only application filesystem, isolated temporary storage, dropped Linux capabilities and a health check. PostgreSQL data persists in the named Docker volume. The host port is bound to loopback only by default.
 
 ### Continuous integration
 
 GitHub Actions checks GCC and Clang builds, CTest, sanitizer runs, the browser API integration suite, JavaScript syntax and Docker build/HTTP startup. No third-party API key or paid service is required.
  
+## Authenticated multi-user deployment
+
+The authenticated Compose deployment adds named accounts and server-side role enforcement. It stores operational investigation metadata in PostgreSQL and records case changes and linked simulation results. It does not provide a patient record system and the case schema deliberately has no patient name, medical record number or clinical-note fields.
+
+### Roles and permissions
+
+| Role | Permissions |
+|---|---|
+| Administrator | Create users, assign roles, activate/deactivate accounts, read/update all cases, assign cases, review cases, run simulations |
+| Investigator | Create cases, read/update cases they created or are assigned, run and attach simulations |
+| Reviewer | Read all cases, add review notes, move cases to review or closed status |
+| Viewer | Read all cases; no create, update or simulation permissions |
+
+Authorization is enforced by the API, not just by hiding browser controls. Investigator case access is scoped to the creator or assigned investigator. Case events are recorded in an append-only application workflow. Simulation inputs and JSON results are stored against the case that initiated them.
+
+### Authentication and security controls
+
+- Individual named usernames; no shared default user and no public self-registration.
+- PBKDF2-HMAC-SHA256 password hashes with per-account random salts. Plain-text passwords are not stored.
+- Temporary passwords require change at first sign-in.
+- Server-side random session tokens are stored as SHA-256 hashes; sessions expire after eight hours.
+- HttpOnly, SameSite=Strict session cookies, a separate CSRF token, same-origin checks and a configurable Secure cookie flag.
+- Failed-login lockout after repeated incorrect attempts.
+- Role changes, account deactivation and password resets revoke the affected user's sessions.
+- Last active administrator cannot be demoted or deactivated.
+- Case fields, request sizes, query filters and simulation inputs are validated on the server.
+- PostgreSQL migration versioning and persistent database storage.
+
+### HTTP API
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/api/auth/login` | Public login |
+| GET | `/api/auth/session` | Session status |
+| POST | `/api/auth/logout` | Authenticated + CSRF |
+| POST | `/api/auth/change-password` | Authenticated + CSRF |
+| GET / POST | `/api/cases` | Role-based case register |
+| GET / PATCH | `/api/cases/{id}` | Role and case-scope checked |
+| POST | `/api/cases/{id}/simulations` | Investigator/admin on accessible case |
+| GET / POST | `/api/admin/users` | Administrator |
+| PATCH | `/api/admin/users/{id}` | Administrator |
+| POST | `/api/run`, `/api/compare` | Roles with simulation permission |
+| GET | `/api/health` | Service and database status |
+
+All state-changing authenticated requests require same-origin Origin and the CSRF token. The API returns 404 for a case outside an investigator's scope so that inaccessible case identifiers are not disclosed.
+
+### Operational deployment boundary
+
+The checked-in Compose file binds to `127.0.0.1` only. For a shared deployment, place the service behind a correctly configured HTTPS reverse proxy, set `HECS_COOKIE_SECURE=true`, set `HECS_ALLOWED_HOSTS` to the exact public hostname, use a managed secret store, restrict PostgreSQL network access and establish automated encrypted database backups and restore tests. Do not expose the application or PostgreSQL directly to the public internet. The bundled HTTP server is not a production TLS terminator.
+
+Before handling confidential operational material, arrange independent security review, threat modelling, backup/restore validation, retention and access policies, and applicable organisational approvals. MFA/SSO, email verification, central audit export and formal incident response are not implemented in this release. Do not store patient-identifiable information, patient records or details that would enable patient identification. HECS remains an illustrative, non-clinically-validated planning model; case management does not turn simulation output into a clinical recommendation.
+
 ## Troubleshooting
 
 - **CMake is too old:** install CMake 3.20 or newer and rerun the configure command.
