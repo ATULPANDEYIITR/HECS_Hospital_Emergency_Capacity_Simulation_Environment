@@ -7,8 +7,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env and set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD in .env}
+      HECS_DB_APP_USER: ${HECS_DB_USER:?Set HECS_DB_USER in .env}
+      HECS_DB_APP_PASSWORD: ${HECS_DB_PASSWORD:?Set HECS_DB_PASSWORD in .env}
     volumes:
       - hecs-postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres/01-create-app-role.sh:/docker-entrypoint-initdb.d/10-create-app-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
@@ -28,8 +31,8 @@ services:
       HECS_DB_HOST: db
       HECS_DB_PORT: "5432"
       HECS_DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
-      HECS_DB_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
-      HECS_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      HECS_DB_USER: ${HECS_DB_USER:?Set HECS_DB_USER in .env}
+      HECS_DB_PASSWORD: ${HECS_DB_PASSWORD:?Set HECS_DB_PASSWORD in .env}
       HECS_DB_SSLMODE: "${HECS_DB_SSLMODE:-prefer}"
       HECS_BOOTSTRAP_ADMIN_USERNAME: ${HECS_BOOTSTRAP_ADMIN_USERNAME:?Set bootstrap admin username in .env}
       HECS_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${HECS_BOOTSTRAP_ADMIN_DISPLAY_NAME:?Set bootstrap admin display name in .env}

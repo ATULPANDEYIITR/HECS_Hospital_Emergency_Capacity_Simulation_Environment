@@ -230,7 +230,7 @@ Generate a random secret when needed:
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Set `POSTGRES_PASSWORD` and `HECS_BOOTSTRAP_ADMIN_PASSWORD` to different generated values. The bootstrap admin is created only when no active administrator exists; its password is stored as a salted PBKDF2 hash. The bootstrap password is not returned by the application.
+Set three different generated values for `POSTGRES_PASSWORD`, `HECS_DB_PASSWORD` and `HECS_BOOTSTRAP_ADMIN_PASSWORD`. `POSTGRES_USER` is the database bootstrap administrator; the Compose init script creates the separate, non-superuser `HECS_DB_USER` role used by the application. Do not reuse the PostgreSQL administrator password for the application account. The restricted application database role is granted only database-connect and schema create/use privileges; the application does not connect as the PostgreSQL superuser. The bootstrap HECS admin is created only when no active administrator exists; its password is stored as a salted PBKDF2 hash. The bootstrap password is not returned by the application.
 
 2. Start the application:
 

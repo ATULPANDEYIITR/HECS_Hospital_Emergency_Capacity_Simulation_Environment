@@ -60,7 +60,7 @@ notepad .env
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Set different random values for `POSTGRES_PASSWORD` and `HECS_BOOTSTRAP_ADMIN_PASSWORD`. Do not commit `.env` to Git. The first startup creates the configured named administrator only when no active administrator exists.
+Set three different random values for `POSTGRES_PASSWORD`, `HECS_DB_PASSWORD` and `HECS_BOOTSTRAP_ADMIN_PASSWORD`. `POSTGRES_USER` is the PostgreSQL bootstrap administrator. A one-time initialization script creates the separate `HECS_DB_USER` role with schema-level privileges; the application never uses the database superuser account. Do not commit `.env` to Git. The first startup creates the configured named administrator only when no active administrator exists.
 
 Build and start PostgreSQL and the authenticated application:
 
@@ -72,7 +72,7 @@ docker compose logs -f hecs-dashboard
 
 Open http://127.0.0.1:8080. Sign in with the bootstrap credentials and create individual named accounts. Newly created accounts must change their temporary password before entering the workspace.
 
-Stop without deleting data with `docker compose down`. Do not use `docker compose down --volumes` unless permanently deleting the database is intended. The PostgreSQL named volume persists users, cases, case events and stored simulation runs.
+Stop without deleting data with `docker compose down`. Do not use `docker compose down --volumes` unless permanently deleting the database is intended. The PostgreSQL named volume persists users, cases, case events and stored simulation runs. The application role is separate from the PostgreSQL bootstrap superuser. The initialization script runs only when PostgreSQL creates a fresh data directory; preserve the app-role credentials in `.env` when restarting an existing database volume.
 
 ## HTTP endpoints
 

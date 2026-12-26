@@ -16,7 +16,7 @@ All notable changes to HECS are documented here.
 
 ### Security and deployment
 
-- Compose deployment now starts PostgreSQL and the authenticated application with a persistent database volume.
+- Compose deployment starts PostgreSQL and the authenticated application with a persistent database volume and a separate non-superuser application database role.
 - Added environment-template bootstrap configuration; no bootstrap credentials are embedded in source or image.
 - Documented that investigation records are operational metadata, not patient charts, and that TLS termination, secret management, backups and independent review are required for shared deployment.
 

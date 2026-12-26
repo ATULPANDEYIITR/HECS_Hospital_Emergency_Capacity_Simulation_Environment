@@ -127,8 +127,10 @@ jobs:
         run: |
           cat > .env <<'EOF'
           POSTGRES_DB=hecs
-          POSTGRES_USER=hecs_ci
+          POSTGRES_USER=hecs_ci_admin
           POSTGRES_PASSWORD=CI-Only-Database-Password-2026!
+          HECS_DB_USER=hecs_ci_app
+          HECS_DB_PASSWORD=CI-Only-Application-Password-2026!
           HECS_BOOTSTRAP_ADMIN_USERNAME=ci-admin
           HECS_BOOTSTRAP_ADMIN_DISPLAY_NAME=CI Smoke Administrator
           HECS_BOOTSTRAP_ADMIN_PASSWORD=CI-Only-Password-2026!
